@@ -102,8 +102,6 @@ h1 em{color:var(--accent)}
 .arrows{display:flex;justify-content:center;gap:14px}
 .menu .arrows button{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:var(--bg);font-size:1.2rem}
 .menu .arrows button:hover{background:var(--ink);color:#fff}
-.toast{position:fixed;left:50%;bottom:24px;z-index:20;width:max-content;max-width:calc(100% - 32px);padding:12px 20px;border-radius:999px;background:var(--ink);color:#fff;font-size:.9rem;text-align:center;opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:.3s}
-.toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-width:900px){.item-grid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){
   .cat-grid,.item-grid{grid-template-columns:repeat(2,1fr);gap:20px 14px}
@@ -125,6 +123,49 @@ h1 em{color:var(--accent)}
   .post{grid-template-columns:1fr}
   .post img{height:240px;min-height:0}
 }
+/* ===== Our Menu: background slideshow + entrance ===== */
+.menu{padding-top:0}
+.menu-stage{position:relative;isolation:isolate;overflow:hidden;padding:clamp(64px,8vw,104px) 0 clamp(56px,6vw,80px)}
+.menu-bg,.menu-bg::after{position:absolute;inset:0;pointer-events:none}
+.menu-bg{z-index:-1}
+.menu-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
+.menu-bg img.on{opacity:.55}   /* photo strength: .5 to .6 */
+/* warm scrim: soft overall, stronger behind the heading */
+.menu-bg::after{content:"";background:radial-gradient(ellipse 560px 190px at 50% 150px,rgba(251,249,245,.92),rgba(251,249,245,0)),rgba(251,243,236,.22);opacity:0;transition:opacity 1s}
+.menu-bg.has-photo::after{opacity:1}
+.menu-stage.items .menu-bg::after{background:rgba(251,249,245,.72)}   /* calmer behind item names and prices */
+.menu-stage .cat .name{width:max-content;max-width:100%;margin-inline:auto;padding:4px 16px;border-radius:999px;background:rgba(255,255,255,.9)}
+.menu-stage + .wrap .best{margin-top:72px}
+.menu-stage .pre{opacity:0}
+/* ===== Best Sellers: espresso lattice look ===== */
+.best-band{padding:clamp(48px,6vw,72px) 0 48px;background:
+  repeating-linear-gradient(45deg,transparent 0 33px,rgba(233,196,140,.075) 33px 34px),
+  repeating-linear-gradient(-45deg,transparent 0 33px,rgba(233,196,140,.075) 33px 34px),
+  radial-gradient(ellipse 70% 62% at 50% 45%,#4b2818 0%,rgba(75,40,24,0) 100%),#1b0d09}
+.best-band .best{margin:0}
+.best-band .head{margin-bottom:16px}
+.best-band .head h2{color:#FFF4E2;font-size:clamp(2.4rem,4.6vw,3.6rem)}
+.best-band .head em{color:#E9BA70;font-style:italic}
+.best-band .head p{color:#D9C4AC}
+.best-band .track{--w:clamp(196px,19.5vw,280px);height:calc(var(--w) * 1.1 + 170px)}
+.best-band .slide{top:50%;width:var(--w);margin-left:calc(var(--w) / -2);padding:8px 8px 14px;border:0;border-radius:10px;background:#fff;opacity:1;filter:none;
+  transform:translate(calc(var(--o) * var(--step)),-50%) scale(.82);transition:transform .5s cubic-bezier(.25,.8,.25,1),box-shadow .5s,border-radius .5s}
+.best-band .slide.active{border-radius:18px;transform:translate(0,-50%) scale(1.1);box-shadow:0 30px 60px -18px rgba(0,0,0,.75)}
+.best-band .slide .photo{border-radius:8px;filter:grayscale(1) brightness(1.06);opacity:.82;transition:filter .5s,opacity .5s}
+.best-band .slide.active .photo{border-radius:12px;filter:none;opacity:1}
+.best-band .slide h4{color:#2A160E;font-size:1.15rem;text-transform:capitalize}
+.best-band .slide .price{color:#AE4F2E}
+.best-band .arrows{align-items:center;gap:18px;margin-top:-10px;position:relative;z-index:1}
+.best-band .arrows::before,.best-band .arrows::after{content:"";width:clamp(24px,8vw,92px);height:1px;margin:0 -18px;background:linear-gradient(90deg,transparent,rgba(233,196,140,.65))}
+.best-band .arrows::after{transform:scaleX(-1)}
+.menu .best-band .arrows button{position:relative;flex:none;width:48px;height:48px;border:1px solid rgba(240,214,170,.7);background:transparent;box-shadow:inset 0 0 0 3px #1b0d09,inset 0 0 0 4px rgba(240,214,170,.25);font-size:0}
+.best-band .arrows button::before{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border:solid #FFF4E2;border-width:1.5px 0 0 1.5px;transform:translate(-25%,-50%) rotate(-45deg)}
+.best-band .arrows #next::before{transform:translate(-75%,-50%) rotate(135deg)}
+.menu .best-band .arrows button:hover{background:rgba(240,214,170,.18)}
+.dots{display:flex;gap:11px}
+.dots i{width:8px;height:8px;border-radius:50%;border:1px solid rgba(240,214,170,.75);transition:background .3s}
+.dots i.on{background:#F0D6AA;border-color:#F0D6AA}
+.best-band :focus-visible{outline-color:#E9BA70}
 </style>
 </head>
 <body>
@@ -159,6 +200,8 @@ h1 em{color:var(--accent)}
 </main>
 
 <section class="menu" id="menu" aria-labelledby="menuTitle">
+  <div class="menu-stage" id="menuStage">
+  <div class="menu-bg" id="menuBg" aria-hidden="true"></div>
   <div class="wrap">
     <div class="head"><h2 id="menuTitle">Our Menu</h2><p>Pick a treat, then make it yours.</p></div>
     <div class="cat-grid" id="catGrid"></div>
@@ -169,15 +212,183 @@ h1 em{color:var(--accent)}
       </div>
       <div class="item-grid" id="itemGrid"></div>
     </div>
+  </div>
+  </div>
 
+  <div class="best-band">
+  <div class="wrap">
     <div class="best">
-      <div class="head"><h2>Best Sellers</h2><p>The ones that leave the counter first.</p></div>
+      <div class="head"><h2>Best <em>Sellers</em></h2><p>The ones that leave the counter first.</p></div>
       <div id="carousel" aria-roledescription="carousel" aria-label="Best sellers">
         <div class="clip"><div class="track" id="track"></div></div>
-        <div class="arrows"><button id="prev" aria-label="Previous best seller">&lt;</button><button id="next" aria-label="Next best seller">&gt;</button></div>
+        <div class="arrows"><button id="prev" aria-label="Previous best seller">&lt;</button><span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i></span><button id="next" aria-label="Next best seller">&gt;</button></div>
       </div>
     </div>
   </div>
+  </div>
+
+  <!-- ===== Gallery ===== -->
+  <style>
+  .gal{margin-top:96px;padding:0 0 8px}
+  .gal-ring{position:relative;isolation:isolate;width:min(1100px,100%);height:clamp(500px,60vw,720px);margin-inline:auto}
+  .gal-ring.empty{height:220px}
+  .gal-center{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;z-index:50}   /* photos behind are below 50, photos in front above */
+  .gal-center h2{font:700 clamp(2.8rem,9vw,8rem)/1.05 'Playfair Display',Georgia,serif;color:var(--ink);letter-spacing:-.01em}
+  .gal-center p{margin-top:10px;max-width:clamp(150px,40vw,320px);color:var(--muted);font-size:clamp(.82rem,2vw,1.05rem)}
+  .menu .gal-tile{position:absolute;left:50%;top:50%;padding:0;border-radius:clamp(12px,2vw,20px);overflow:hidden;background:#f3ece6;box-shadow:0 18px 30px -18px rgba(35,26,22,.55);will-change:transform}
+  .gal-tile img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+  .gal-tile:hover img,.gal-tile:focus-visible img{transform:scale(1.08)}
+  .menu .gal-tile:focus-visible{outline:3px solid var(--accent-2);outline-offset:3px;z-index:200!important;filter:none!important;opacity:1!important}
+
+  .lb{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;background:transparent;color:#231A16}
+  .lb[open]{display:grid;place-items:center}
+  .lb::backdrop{background:rgba(24,16,12,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .lb-frame{position:relative;margin:0;padding:14px;border-radius:24px;background:#FBF9F5;text-align:center;max-width:min(920px,100%)}
+  .lb-frame img{display:block;max-width:100%;max-height:calc(100vh - 210px);max-height:calc(100dvh - 210px);min-width:min(280px,100%);min-height:200px;margin-inline:auto;object-fit:contain;border-radius:14px}
+  .lb-frame figcaption{margin-top:12px;font:700 1.2rem 'Playfair Display',Georgia,serif}
+  .lb-count{color:#5E514A;font-size:.85rem}
+  .lb-nav{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:8px}
+  .menu .lb button{min-width:46px;height:46px;padding:0 16px;border-radius:999px;border:1px solid rgba(35,26,22,.2);background:#fff;font-weight:700}
+  .menu .lb button:hover{background:#231A16;color:#fff}
+  .menu .lb .lb-close{position:absolute;top:24px;right:24px;z-index:1}
+  </style>
+  <section class="gal wrap" id="gallery" aria-labelledby="galTitle">
+    <div class="gal-ring empty" id="galRing">
+      <div class="gal-center"><h2 id="galTitle">Gallery</h2><p>Tap a photo to look closer.</p></div>
+    </div>
+    <dialog class="lb" id="lb" aria-label="Photo viewer">
+      <figure class="lb-frame">
+        <button type="button" class="lb-close" id="lbClose">Close</button>
+        <img id="lbImg" alt="">
+        <figcaption id="lbCaption" aria-live="polite"></figcaption>
+        <div class="lb-nav">
+          <button type="button" id="lbPrev" aria-label="Previous photo">&lt;</button>
+          <span class="lb-count" id="lbCount"></span>
+          <button type="button" id="lbNext" aria-label="Next photo">&gt;</button>
+        </div>
+      </figure>
+    </dialog>
+  </section>
+  <script>
+  (() => {
+  /* EDIT: one caption per photo, gallery_1 first */
+  const CAPTIONS = [
+    'From our kitchen 1', 'From our kitchen 2', 'From our kitchen 3', 'From our kitchen 4', 'From our kitchen 5',
+    'From our kitchen 6', 'From our kitchen 7', 'From our kitchen 8', 'From our kitchen 9', 'From our kitchen 10'
+  ];
+  const $ = id => document.getElementById(id);
+  const ring = $('galRing'), lb = $('lb');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const tiles = [];                       // only photos that really exist, in number order
+  let angle = .35, last = 0, raf = 0, onScreen = false, hovering = false;
+  let radius = 0, open = 0, opener = null;
+
+  /* Per photo: size, and resting height when it is behind the heading (share of the stage height) */
+  const SIZE = [1, .82, 1.08, .9, 1.14, .84, 1, .92, 1.1, .86];
+  const LIFT = [-.12, .14, -.24, .05, .24, -.16, .11, -.03, .2, -.21];
+  let rx = 0, high = 0;
+
+  /* 3D orbit: photos circle around the heading, towards you and away again */
+  function place() {
+    tiles.forEach((t, i) => {
+      const a = angle + i / tiles.length * Math.PI * 2;
+      const z = Math.sin(a), near = (z + 1) / 2;                 // z: -1 far behind, 1 closest
+      const n = +t.dataset.n - 1, side = i % 2 ? 1 : -1;
+      const front = Math.max(0, z);                              // in front, move above or below the heading
+      const y = (LIFT[n] + (side * (rx < 220 ? .39 : .36) - LIFT[n]) * front) * high;
+      const scale = .58 + .52 * near;
+      t.style.transform = `translate(-50%,-50%) translate3d(${Math.cos(a) * rx}px,${y}px,0) scale(${scale})`;
+      t.style.opacity = Math.min(1, .5 + near * .75).toFixed(2);
+      const blur = z < -.55 ? 'blur(4px)' : z < -.1 ? 'blur(2px)' : 'none';
+      if (t.style.filter !== blur) t.style.filter = blur;
+      t.style.zIndex = z > 0 ? 60 + Math.round(z * 40) : 40 + Math.round(z * 30);
+    });
+  }
+  function size() {
+    const w = ring.clientWidth, long = Math.min(220, Math.max(100, w * .19));
+    high = ring.clientHeight;
+    rx = (w - long * .9) / 2;
+    tiles.forEach(t => {
+      const img = t.firstChild, ratio = Math.min(1.4, Math.max(.75, img.naturalWidth / img.naturalHeight || 1));
+      const side = long * SIZE[t.dataset.n - 1];
+      t.style.width = Math.round(ratio > 1 ? side : side * ratio) + 'px';
+      t.style.height = Math.round(ratio > 1 ? side / ratio : side) + 'px';
+    });
+    place();
+  }
+  function frame(now) {
+    const paused = hovering || still.matches || lb.open || document.body.classList.contains('om-lock') || ring.querySelector(':focus-visible');
+    if (!paused) { angle += Math.min(now - (last || now), 50) * .00018; place(); }   // about 35s per turn
+    last = now;
+    raf = onScreen ? requestAnimationFrame(frame) : 0;
+  }
+
+  function add(n, src) {
+    const tile = document.createElement('button'), img = new Image();
+    tile.type = 'button';
+    tile.className = 'gal-tile';
+    tile.dataset.n = n;
+    tile.setAttribute('aria-label', 'Open photo: ' + CAPTIONS[n - 1]);
+    img.src = src;
+    img.alt = CAPTIONS[n - 1];
+    img.onload = size;                    // shape the tile to the photo
+    tile.append(img);
+    tile.onclick = () => { opener = tile; show(tiles.indexOf(tile)); lb.showModal(); document.body.classList.add('om-lock'); document.body.style.overflow = 'hidden'; };
+    tile.onpointerenter = e => { if (e.pointerType === 'mouse') hovering = true; };
+    tile.onpointerleave = () => hovering = false;
+    const after = tiles.find(t => +t.dataset.n > n);
+    tiles.splice(after ? tiles.indexOf(after) : tiles.length, 0, tile);
+    ring.insertBefore(tile, after || null);
+    ring.classList.remove('empty');
+    size();
+  }
+
+  /* Missing files are simply never added, so there are no broken icons */
+  function load(n) {
+    const tries = ['png', 'jpg', 'jpeg', 'webp', 'PNG', 'JPG'].map(ext => `assets/gallery_${n}.${ext}`);
+    let i = 0;
+    const probe = new Image();
+    probe.onload = () => add(n, tries[i]);
+    probe.onerror = () => { if (++i < tries.length) probe.src = tries[i]; };
+    probe.src = tries[0];
+  }
+  /* Fetch the photos only when the visitor is getting close */
+  const near = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    near.disconnect();
+    for (let n = 1; n <= 10; n++) load(n);
+  }, { rootMargin: '600px' });
+  near.observe(ring);
+  new IntersectionObserver(es => {
+    onScreen = es[0].isIntersecting;
+    last = 0;
+    if (onScreen && !raf) raf = requestAnimationFrame(frame);
+  }).observe(ring);
+  new ResizeObserver(size).observe(ring);
+
+  function show(i) {
+    open = (i + tiles.length) % tiles.length;
+    const n = +tiles[open].dataset.n;
+    $('lbImg').src = tiles[open].firstChild.src;
+    $('lbImg').alt = $('lbCaption').textContent = CAPTIONS[n - 1];
+    $('lbCount').textContent = `${open + 1} / ${tiles.length}`;
+  }
+  $('lbPrev').onclick = () => show(open - 1);
+  $('lbNext').onclick = () => show(open + 1);
+  $('lbClose').onclick = () => lb.close();
+  lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+  lb.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(open - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); show(open + 1); }
+  });
+  lb.addEventListener('close', () => {      // also runs for Escape
+    document.body.classList.remove('om-lock');
+    document.body.style.overflow = '';
+    hovering = false;
+    opener?.focus({ preventScroll: true });
+  });
+  })();
+  </script>
 </section>
 <section class="stories" id="stories" aria-labelledby="storiesTitle">
   <div class="wrap">
@@ -206,12 +417,11 @@ h1 em{color:var(--accent)}
     </div>
   </div>
 </section>
-<div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ============ EDIT THESE ============ */
 const IMAGE_BASE = "./assets/";   // folder holding the photos, e.g. "./Downloads/"
-const CURRENCY = "$";
+const CURRENCY = "£";
 
 // The prices below are placeholders. Change each number.
 const list = (name, file, prices, exts = {}) =>
@@ -677,7 +887,8 @@ function frame(now) {
   if (!reduced.matches) clock += dt;
   const sway = reduced.matches ? 0 : Math.sin(clock*.22)*.07;
   yaw += (aimX*.14 + sway - yaw)*.06; pitch += (aimY*.06 - pitch)*.06;
-  render(); loop();
+  if (!document.body.classList.contains('om-lock')) render(); // frozen while the order form covers it
+  loop();
 }
 function loop() { if (!raf && visible && !reduced.matches) raf = requestAnimationFrame(frame); }
 function redraw() { if (!raf) requestAnimationFrame(() => { render(); }); }
@@ -704,7 +915,7 @@ const money = n => CURRENCY + n.toLocaleString("en-US");
 /* Tries each extension, both spellings and both folders, then shows a labelled placeholder */
 function photo(name, ext, alt) {
   const exts = [...new Set([ext, "jpg", "png", "jpeg", "webp", "avif"])];
-  const names = [name, name.replace(/ /g, "_")];
+  const names = [name.replace(/ /g, "_"), name];   // underscore spelling first: best_seller_1.jpg
   const bases = [...new Set([IMAGE_BASE, "./", "./Downloads/"])];
   const tries = bases.flatMap(b => names.flatMap(n => exts.map(e => b + encodeURIComponent(n) + "." + e)));
   const img = el("img", { className: "photo", alt, loading: "lazy" });
@@ -712,25 +923,13 @@ function photo(name, ext, alt) {
   img.onerror = () => {
     if (++i < tries.length) { img.src = tries[i]; return; }
     img.onerror = null;
-    img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="100%" height="100%" fill="#F3ECE6"/><circle cx="200" cy="215" r="44" fill="#E9B44C"/><text x="200" y="305" text-anchor="middle" font-family="Georgia" font-size="22" fill="#231A16">${name}</text></svg>`);
+    img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="100%" height="100%" fill="#F3ECE6"/><circle cx="200" cy="215" r="44" fill="#E9B44C"/><text x="200" y="305" text-anchor="middle" font-family="Georgia" font-size="22" fill="#231A16">${name.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)}</text></svg>`);
   };
   img.style.visibility = "hidden";                 // no broken icon while trying file names
   img.onload = () => img.style.visibility = "";
   img.src = tries[0];
   return img;
 }
-
-/* Hand-off point for the order modal: it only needs to listen for this event */
-window.openOrderModal = detail => document.dispatchEvent(new CustomEvent("order:open", { detail }));
-
-/* Temporary confirmation. Delete this listener when the modal is added. */
-let toastTimer;
-document.addEventListener("order:open", ({ detail }) => {
-  $("toast").textContent = `${detail.productName} selected. The order form is coming soon.`;
-  $("toast").classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2800);
-});
 
 /* Stage 1: categories. Stage 2: items */
 let lastCard;
@@ -754,7 +953,7 @@ function showItems(cat) {
       media.classList.toggle("open", open);
       if (open) toggle.focus(); else toggle.blur();
     };
-    buy.onclick = () => openOrderModal({ category: cat.name, productName: item.name, price: item.price });
+    buy.onclick = () => openOrderModal({ category: cat.name, item });
     return el("article", { className: "item" }, media, el("h4", { textContent: item.name }), el("p", { className: "price", textContent: money(item.price) }));
   }));
   $("catGrid").hidden = true;
@@ -771,18 +970,20 @@ $("back").onclick = () => {
 
 /* Best sellers spotlight */
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let active = 0, timer = null, hovering = false;
+let active = 0, timer = null, hovering = false, slideLock = false;
 const slides = BEST_SELLERS.map((item, i) => {
   const slide = el("article", { className: "slide", tabIndex: 0 }, photo(item.img, item.ext, item.name),
     el("h4", { textContent: item.name }), el("p", { className: "price", textContent: money(item.price) }));
   slide.onclick = () => { if (i !== active) go(i); };
   slide.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(i); } };
+  slide.querySelector("img").loading = "eager";   // only a few photos, so fetch them up front
   $("track").append(slide);
   return slide;
 });
 function render() {
   const n = slides.length;
-  $("track").style.setProperty("--step", Math.min(250, Math.max(100, innerWidth * .2)) + "px");
+  $("track").style.setProperty("--step", slides[0].offsetWidth * .855 + "px");   // side cards sit just apart
+  [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i === Math.floor(active * 3 / n)));
   slides.forEach((slide, i) => {
     let offset = (i - active + n) % n;
     if (offset > n / 2) offset -= n;
@@ -790,14 +991,26 @@ function render() {
     slide.classList.toggle("active", offset === 0);
     slide.classList.toggle("near", Math.abs(offset) === 1);
     slide.setAttribute("aria-current", offset === 0);
+    if (Math.abs(offset) === 1) warm(slide.querySelector("img"));
   });
+}
+/* Decode a neighbouring photo before it slides to the centre */
+async function warm(img) { try { await img.decode(); } catch { /* still loading or missing */ } }
+/* One slide change per 220ms, so fast clicks cannot pile up */
+function slideTo(i) {
+  if (slideLock) return false;
+  slideLock = true;
+  setTimeout(() => slideLock = false, 220);
+  active = (i + slides.length) % slides.length;
+  render();
+  return true;
 }
 function play() {
   clearInterval(timer);
   if (hovering || still.matches) return;
-  timer = setInterval(() => { active = (active + 1) % slides.length; render(); }, 2000);
+  timer = setInterval(() => { if (!document.body.classList.contains("om-lock")) slideTo(active + 1); }, 2000);
 }
-function go(i) { active = (i + slides.length) % slides.length; render(); play(); }
+function go(i) { if (slideTo(i)) play(); }
 $("prev").onclick = () => go(active - 1);
 $("next").onclick = () => go(active + 1);
 $("carousel").addEventListener("mouseenter", () => { hovering = true; play(); });
@@ -806,6 +1019,73 @@ addEventListener("resize", render);
 still.addEventListener("change", play);
 render();
 play();
+})();
+</script>
+<script>
+/* ===== Our Menu: background slideshow + entrance ===== */
+(() => {
+const stage = document.getElementById('menuStage'), bg = document.getElementById('menuBg');
+const items = document.getElementById('itemsView'), grid = document.getElementById('catGrid');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* Stronger scrim while the item list is open */
+new MutationObserver(() => stage.classList.toggle('items', !items.hidden)).observe(items, { attributes: true, attributeFilter: ['hidden'] });
+
+/* Slideshow: a missing photo removes itself, so only real files take part */
+let current = null, timer = 0, onScreen = false;
+const photos = () => [...bg.querySelectorAll('img[data-ready]')];
+function show(img) {
+  current?.classList.remove('on');
+  current = img;
+  img.classList.add('on');
+  bg.classList.add('has-photo');
+}
+/* Each slot accepts common spellings and file types: menu_bg_1.jpg, menu bg 1.JPEG, menu-bg-1.png ... */
+for (let n = 1; n <= 5; n++) {
+  const names = [`menu_bg_${n}`, `menu_bg ${n}`, `menu bg ${n}`, `menu-bg-${n}`, `Menu_bg_${n}`];
+  const exts = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'JPG', 'JPEG', 'PNG', 'jpg.jpg'];
+  const tries = ['assets/', 'Assets/', './'].flatMap(dir => names.flatMap(name => exts.map(ext => dir + encodeURIComponent(name) + '.' + ext)));
+  const img = new Image();
+  let i = 0;
+  img.alt = '';
+  img.onload = () => { img.dataset.ready = '1'; if (!current) show(img); };
+  img.onerror = () => {
+    if (++i < tries.length) { img.src = tries[i]; return; }
+    img.remove();
+    console.warn(`Menu background ${n} not found. Expected assets/menu_bg_${n}.jpg next to index.html`);
+  };
+  bg.append(img);                       // appended first, so the order stays 1 to 5
+  img.src = tries[0];
+}
+function sync() {
+  clearInterval(timer);
+  if (!onScreen || still.matches || document.hidden) return;
+  timer = setInterval(() => {
+    const list = photos();
+    if (list.length > 1 && !document.body.classList.contains('om-lock')) show(list[(list.indexOf(current) + 1) % list.length]);
+  }, 4500);                             // time per photo
+}
+new IntersectionObserver(es => { onScreen = es[0].isIntersecting; sync(); }).observe(stage);
+document.addEventListener('visibilitychange', sync);
+still.addEventListener('change', sync);
+
+/* Entrance: heading first, then the four cards from left, top, bottom and right. Runs once. */
+if (still.matches || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
+const heading = [...stage.querySelector('.head').children], cards = [...grid.children];
+const from = ['translateX(-90px)', 'translateY(-70px)', 'translateY(70px)', 'translateX(90px)'];
+[...heading, ...cards].forEach(n => n.classList.add('pre'));
+function enter(node, transform, delay) {
+  node.classList.remove('pre');
+  node.animate([{ opacity: 0, transform }, { opacity: 1, transform: 'none' }],
+    { duration: 750, delay, easing: 'cubic-bezier(.22,.8,.25,1)', fill: 'backwards' });
+}
+const once = new IntersectionObserver(es => {
+  if (!es.some(e => e.isIntersecting)) return;
+  once.disconnect();
+  heading.forEach((n, i) => enter(n, 'translateY(18px)', i * 120));
+  cards.forEach((n, i) => enter(n, from[i % 4], 500 + i * 180));
+}, { threshold: .2 });
+once.observe(grid);
 })();
 </script>
 <!-- ===== CONTACT + FOOTER: paste above the ORDER MODAL block ===== -->
@@ -900,7 +1180,7 @@ const SHOP_CONTACT = {
   instagram: '@yummydelicious1',
   instagramUrl: 'https://instagram.com/yummydelicious1',
   facebook: 'Yummy Delicious',
-  facebookUrl: 'https://facebook.com/', // EDIT: your Facebook page or Messenger link
+  facebookUrl: 'https://www.facebook.com/yummydeliciouscake',
   hours: 'Online Orders Open 24/7 · Dispatch & Replies Daily (UK Time)',
   notice: 'Please order custom cakes and boxes in advance, and ask us about available dates.'
 };
@@ -1040,12 +1320,9 @@ const OPTIONS = {
   'Cupcakes':      { flavours: ['Vanilla','Chocolate','Red Velvet','Biscoff'], sizes: [['Single',1],['Box of 6',6],['Box of 12',12]] },
   'Birthday Cake': { flavours: ['Vanilla','Chocolate','Red Velvet','Biscoff'], sizes: [['6 inch',1],['8 inch',1.5],['10 inch',2.2]] },
   'Traybakes':     { flavours: ['As pictured','Brownie','Blondie','Rocky Road'], sizes: [['Single',1],['Box of 4',4],['Box of 9',9]] },
-  'Doughnuts':     { flavours: ['Chocolate','Vanilla','Sprinkles'], sizes: [['Single',1],['Box of 6',6],['Box of 12',12]] },
   'Cookies':       { flavours: ['Chocolate Chip','Red Velvet','Hazelnut','Cookies and Cream'], sizes: [['Single',1],['Box of 6',6],['Box of 12',12]] }
 };
-/* Doughnuts are not in your menu yet. EDIT names and prices */
-const DOUGHNUTS = { name: 'Doughnuts', items: [{ name: 'doughnut 1', price: 150 }] };
-const CATS = Object.keys(OPTIONS).map(n => CATEGORIES.find(c => c.name === n) || DOUGHNUTS);
+const CATS = Object.keys(OPTIONS).map(n => CATEGORIES.find(c => c.name === n));
 
 const $ = id => document.getElementById(id);
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
@@ -1085,28 +1362,30 @@ const total = () => items.reduce((s, i) => s + i.price * i.qty, 0);
 function summary() {
   const rows = items.map((i, n) => line(`${i.qty} × ${i.name}`, [i.flavour, i.size, i.note].filter(Boolean).join(' · '), money(i.price * i.qty), () => { items.splice(n, 1); summary(); }));
   if (custom) {
-    const row = line(make('span', 'Custom request', 'om-badge'), `${custom.date}: ${custom.note}${file ? ' (image selected)' : ''}`, 'Price to be confirmed', () => { custom = null; summary(); });
+    const row = line(make('span', 'Custom request', 'om-badge'), `${custom.date}: ${custom.note}${file ? ' (image selected)' : ''}`, 'Price to be confirmed', () => { custom = null; clearImage(); });
     rows.push(row);
   }
   $('omList').replaceChildren(...(rows.length ? rows : [make('p', 'Nothing added yet.')]));
   $('omTotal').textContent = money(total()) + (custom ? ' + custom' : '');
 }
 
-window.openOrderModal = ({ tab = 'standard', category = '', productName = '', price = 0 } = {}) => {
+window.openOrderModal = ({ tab = 'standard', category = '', item = null } = {}) => {
   opener = document.activeElement;
   setCat(CATS.find(c => c.name === category) || cat);
-  const i = cat.items.findIndex(p => p.name === productName);
-  if (i > -1) { if (price) cat.items[i].price = price; $('omProduct').value = i; qty = 1; showPrice(); }
+  const i = cat.items.indexOf(item);
+  if (i > -1) { $('omProduct').value = i; qty = 1; showPrice(); }
   setTab(tab);
   const d = new Date();
   $('omDate').min = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('omErr').textContent = $('omCustomErr').textContent = '';
   root.classList.add('open');
+  document.body.classList.add('om-lock');
   document.body.style.overflow = 'hidden';
   setTimeout(() => box.focus(), 50);
 };
 function close() {
   root.classList.remove('open');
+  document.body.classList.remove('om-lock');
   document.body.style.overflow = '';
   opener?.focus({ preventScroll: true });
 }
