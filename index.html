@@ -155,6 +155,40 @@ h1 em{color:var(--accent)}
 .dots i.on{background:#F0D6AA;border-color:#F0D6AA}
 .best-band :focus-visible{outline-color:#E9BA70}
 </style>
+<style>
+/* ===== Hero: cake left, words right, blush arch, layered dunes ===== */
+body{overflow-x:clip}
+.hero-track{overflow-x:clip}
+.hero{--dune:clamp(60px,9vw,128px);background:#FAF7F2;box-shadow:0 0 0 100vmax #FAF7F2;clip-path:inset(0 -100vmax);padding:20px 0 var(--dune)}
+.hero > :not(.stage){position:relative;z-index:2}
+.hero h1{color:#231916}
+.hero .stage{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center;background:none}
+.hero .stage > *{position:relative;z-index:1}
+/* the blush circle with two fine rings, centred behind the cake and kept clear of the writing */
+.hero .stage::before,.hero .stage::after{content:"";position:absolute;z-index:0;left:50%;top:47%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.hero .stage::before{width:96%;background:#F8DDD1}
+.hero .stage::after{width:calc(96% + 48px);border:1.5px solid rgba(172,83,59,.26);outline:1.5px solid rgba(172,83,59,.15);outline-offset:30px}
+.hero::after{content:"";position:absolute;z-index:0;left:50%;bottom:-1px;width:100vw;height:var(--dune);transform:translateX(-50%);pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201440%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20fill%3D%27%23EFC8B8%27%20d%3D%27M0%2062C150%2020%20300%2024%20470%2058S760%2074%20930%2034S1220%206%201440%2052V140H0Z%27/%3E%3Cpath%20fill%3D%27%23DC9C86%27%20d%3D%27M0%2066C190%20108%20330%2092%20500%2070S820%2046%201010%2080S1270%20108%201440%2068V140H0Z%27/%3E%3Cpath%20fill%3D%27%23AC533B%27%20d%3D%27M0%20104C170%2072%20340%2090%20520%20108S860%20120%201040%20100S1300%2082%201440%20108V140H0Z%27/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.hero .stage canvas{height:min(660px,calc(100svh - var(--nav) - var(--dune) - 46px))}
+@media (min-width:901px){
+  .hero{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(32px,5vw,80px)}
+  .hero .stage{order:-1;left:calc(-1 * clamp(24px,3.4vw,56px))}
+  /* laptop: one large circle running off the left edge; its curve and rings stop before the words */
+  .hero{--cg:clamp(32px,5vw,80px);--cs:clamp(24px,3.4vw,56px);--cd:max(112vh,66vw)}
+  .hero .stage::before,.hero .stage::after{left:auto;top:50%;transform:translateY(-50%)}
+  .hero .stage::before{width:var(--cd);right:calc(86px - var(--cg) - var(--cs))}
+  .hero .stage::after{width:calc(var(--cd) + 48px);right:calc(62px - var(--cg) - var(--cs))}
+  .hero .stage .hint{visibility:hidden}
+}
+@media (max-width:900px){
+  .hero .stage canvas{height:min(115vw,540px)}
+  .hero .stage::before{width:min(calc(100% - 64px),420px)}
+  .hero .stage::after{width:min(calc(100% - 36px),448px);outline-offset:14px}
+}
+.cat .tagline{display:block;margin-top:2px;font-size:.85rem;opacity:.75}
+.item-badge{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:999px;background:#F8DDD1;color:#7E3425;font-size:.72rem;font-weight:700}
+.item .desc,.slide .desc{font-size:.85rem;opacity:.8;margin:2px 0}
+</style>
 </head>
 <body>
 <header>
@@ -174,14 +208,14 @@ h1 em{color:var(--accent)}
 <div class="hero-track" id="home">
 <main class="wrap hero">
   <div>
-    <span class="eyebrow">FRESHLY BAKED · DAILY BATCHES</span>
+    
     <h1>Warm pastries, <em>crafted</em> every morning.</h1>
     <p class="sub">Small-batch cupcakes, celebration cakes, traybakes, doughnuts, and cookies—baked by hand and boxed with care.</p>
     <div class="ctas">
       <a class="btn solid" href="#menu">Explore Menu</a>
       <a class="btn outline" href="#custom-boxes">Custom Boxes</a>
     </div>
-    <p class="trust"><span>Baked Fresh Daily</span><span>Custom Gift Boxes</span><span>Same-Day Pickup</span></p>
+    <p class="trust"><span>Baked fresh daily</span><span>Custom gift boxes</span><span>Made to order</span></p>
   </div>
   <div class="stage"><canvas id="shop3d" tabindex="0" role="img" aria-label="3D strawberry sponge cake on a ceramic stand. It turns while its layers lift apart and settle back. Drag or use arrow keys to turn it."></canvas>
     <div class="flat-cake" aria-hidden="true"><i class="fc-berries"></i><i class="fc-choc"></i><i class="fc-sponge"></i><i class="fc-cream"></i><i class="fc-sponge"></i><i class="fc-cream"></i><i class="fc-sponge"></i><i class="fc-stand"></i></div>
@@ -303,7 +337,7 @@ h1 em{color:var(--accent)}
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const tiles = [];                       // only photos that really exist, in number order
   let angle = .35, last = 0, raf = 0, onScreen = false, hovering = false;
-  let radius = 0, open = 0, opener = null;
+  let radius = 0, open = 0, opener = null, uploaded = false;
 
   /* Per photo: size, and resting height when it is behind the heading (share of the stage height) */
   const SIZE = [1, .82, 1.08, .9, 1.14, .84, 1, .92, 1.1, .86];
@@ -317,7 +351,8 @@ h1 em{color:var(--accent)}
       const z = Math.sin(a), near = (z + 1) / 2;                 // z: -1 far behind, 1 closest
       const n = +t.dataset.n - 1, side = i % 2 ? 1 : -1;
       const front = Math.max(0, z);                              // in front, move above or below the heading
-      const y = (LIFT[n] + (side * (rx < 220 ? .39 : .36) - LIFT[n]) * front) * high;
+      const lift = LIFT[n % LIFT.length];
+      const y = (lift + (side * (rx < 220 ? .39 : .36) - lift) * front) * high;
       const scale = .58 + .52 * near;
       t.style.transform = `translate(-50%,-50%) translate3d(${Math.cos(a) * rx}px,${y}px,0) scale(${scale})`;
       t.style.opacity = Math.min(1, .5 + near * .75).toFixed(2);
@@ -332,7 +367,7 @@ h1 em{color:var(--accent)}
     rx = (w - long * .9) / 2;
     tiles.forEach(t => {
       const img = t.firstChild, ratio = Math.min(1.4, Math.max(.75, img.naturalWidth / img.naturalHeight || 1));
-      const side = long * SIZE[t.dataset.n - 1];
+      const side = long * SIZE[(t.dataset.n - 1) % SIZE.length];
       t.style.width = Math.round(ratio > 1 ? side : side * ratio) + 'px';
       t.style.height = Math.round(ratio > 1 ? side / ratio : side) + 'px';
     });
@@ -370,7 +405,7 @@ h1 em{color:var(--accent)}
     const tries = ['png', 'jpg', 'jpeg', 'webp', 'PNG', 'JPG'].map(ext => `assets/gallery_${n}.${ext}`);
     let i = 0;
     const probe = new Image();
-    probe.onload = () => add(n, tries[i]);
+    probe.onload = () => { if (!uploaded) add(n, tries[i]); };
     probe.onerror = () => { if (++i < tries.length) probe.src = tries[i]; };
     probe.src = tries[0];
   }
@@ -381,6 +416,11 @@ h1 em{color:var(--accent)}
     for (let n = 1; n <= 10; n++) load(n);
   }, { rootMargin: '600px' });
   near.observe(ring);
+  window.ydGallery = list => {
+    uploaded = true; near.disconnect();
+    tiles.splice(0).forEach(t => t.remove());
+    list.forEach((g, i) => { CAPTIONS[i] = g.caption || `From our kitchen ${i + 1}`; add(i + 1, g.src); });
+  };
   new IntersectionObserver(es => {
     onScreen = es[0].isIntersecting;
     last = 0;
@@ -687,7 +727,8 @@ const floor = { mesh: quad(), m: trs([0,-.01,0], [-Math.PI/2,0,0], [9,9,1]) };
 let solid = [], clear = [];
 function walk(n, parent) {
   const m = mul(parent, n.m || trs(n.t, n.r, n.s));
-  if (n.mesh) { n.world = m; ((n.a ?? 1) < 1 ? clear : solid).push(n); }
+  n.world = m;
+  if (n.mesh) ((n.a ?? 1) < 1 ? clear : solid).push(n);
   n.kids.forEach(k => walk(k, m));
 }
 function draw(prog, n, m) {
@@ -757,13 +798,14 @@ function render() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,w,h);
   gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   /* the camera steps back as the cake grows taller */
-  const aspect = w/h, fov = .36, tan = Math.tan(fov/2), dist = Math.max((2.3 + 1.55*sep)/tan, 2.3/(tan*aspect));
+  const aspect = w/h, fov = .36, tan = Math.tan(fov/2), dist = Math.max((2.55 + 1.45*sep)/tan, 2.95/(tan*aspect));
   const a = sway, b = .34 + lift, target = [0, 1.85 + 1.5*sep, 0];
   const eye = [target[0] + Math.sin(a)*Math.cos(b)*dist, target[1] + Math.sin(b)*dist, target[2] + Math.cos(a)*Math.cos(b)*dist];
   gl.useProgram(main.p);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(main.u.uShadow, 1); gl.uniform1i(main.u.uTex, 0); gl.uniform1f(main.u.uTexel, 1/SIZE);
-  gl.uniformMatrix4fv(main.u.uVP, false, mul(persp(fov, aspect, 1, 120), lookAt(eye, target)));
+  const view = mul(persp(fov, aspect, 1, 120), lookAt(eye, target));
+  gl.uniformMatrix4fv(main.u.uVP, false, view);
   gl.uniformMatrix4fv(main.u.uL, false, lightVP); gl.uniform3fv(main.u.uEye, eye); gl.uniform3fv(main.u.uSun, sun);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false); gl.uniform1f(main.u.uFloor, 1); draw(main, floor, floor.m); gl.uniform1f(main.u.uFloor, 0);
@@ -803,10 +845,11 @@ calm(); render(); loop();
 (() => {
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const money = n => CURRENCY + n.toLocaleString("en-US");
+const money = n => CURRENCY + (Number.isInteger(+n) ? (+n).toLocaleString("en-GB") : (+n).toFixed(2));
 
 /* Tries each extension, both spellings and both folders, then shows a labelled placeholder */
 function photo(name, ext, alt) {
+  if (String(name).startsWith("data:")) return el("img", { className: "photo", alt, src: name });
   const exts = [...new Set([ext, "jpg", "png", "jpeg", "webp", "avif"])];
   const names = [name.replace(/ /g, "_"), name];   // underscore spelling first: best_seller_1.jpg
   const bases = [...new Set([IMAGE_BASE, "./", "./Downloads/"])];
@@ -826,11 +869,18 @@ function photo(name, ext, alt) {
 
 /* Stage 1: categories. Stage 2: items */
 let lastCard;
-CATEGORIES.forEach(cat => {
+const drawCats = () => CATEGORIES.forEach(cat => {
   const card = el("button", { className: "cat" }, el("span", { className: "frame" }, photo(cat.cover, "jpg", "")), el("span", { className: "name", textContent: cat.name }));
+  if (cat.tagline) card.append(el("small", { className: "tagline", textContent: cat.tagline }));
   card.onclick = () => { lastCard = card; showItems(cat); };
   $("catGrid").append(card);
 });
+drawCats();
+window.ydMenu = list => {
+  CATEGORIES.splice(0, CATEGORIES.length, ...list);
+  $("catGrid").replaceChildren(); drawCats();
+  $("itemsView").hidden = true; $("catGrid").hidden = false;
+};
 
 function showItems(cat) {
   $("itemsTitle").textContent = cat.name;
@@ -847,7 +897,11 @@ function showItems(cat) {
       if (open) toggle.focus(); else toggle.blur();
     };
     buy.onclick = () => openOrderModal({ category: cat.name, item });
-    return el("article", { className: "item" }, media, el("h4", { textContent: item.name }), el("p", { className: "price", textContent: money(item.price) }));
+    return el("article", { className: "item" }, media,
+      ...(item.badge ? [el("span", { className: "item-badge", textContent: item.badge })] : []),
+      el("h4", { textContent: item.name }),
+      ...(item.desc ? [el("p", { className: "desc", textContent: item.desc })] : []),
+      el("p", { className: "price", textContent: money(item.price) }));
   }));
   $("catGrid").hidden = true;
   $("itemsView").hidden = false;
@@ -864,15 +918,19 @@ $("back").onclick = () => {
 /* Best sellers spotlight */
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let active = 0, timer = null, hovering = false, slideLock = false;
-const slides = BEST_SELLERS.map((item, i) => {
+let slides = [];
+const build = () => { $("track").replaceChildren(); slides = BEST_SELLERS.map((item, i) => {
   const slide = el("article", { className: "slide", tabIndex: 0 }, photo(item.img, item.ext, item.name),
     el("h4", { textContent: item.name }), el("p", { className: "price", textContent: money(item.price) }));
   slide.onclick = () => { if (i !== active) go(i); };
   slide.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(i); } };
   slide.querySelector("img").loading = "eager";   // only a few photos, so fetch them up front
+  if (item.desc) slide.append(el("p", { className: "desc", textContent: item.desc }));
   $("track").append(slide);
   return slide;
-});
+}); };
+build();
+window.ydBest = list => { BEST_SELLERS.splice(0, BEST_SELLERS.length, ...list); active = 0; build(); render(); play(); };
 function render() {
   const n = slides.length;
   $("track").style.setProperty("--step", slides[0].offsetWidth * .855 + "px");   // side cards sit just apart
@@ -1250,27 +1308,40 @@ const OPTIONS = {
   'Traybakes':     { flavours: ['As pictured','Brownie','Blondie','Rocky Road'], sizes: [['Single',1],['Box of 4',4],['Box of 9',9]] },
   'Cookies':       { flavours: ['Chocolate Chip','Red Velvet','Hazelnut','Cookies and Cream'], sizes: [['Single',1],['Box of 6',6],['Box of 12',12]] }
 };
-const CATS = Object.keys(OPTIONS).map(n => CATEGORIES.find(c => c.name === n));
+let CATS = Object.keys(OPTIONS).map(n => CATEGORIES.find(c => c.name === n));
+const opts = c => OPTIONS[c.name] || { flavours: ['As pictured'], sizes: [['Single', 1]] };
 
 const $ = id => document.getElementById(id);
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
-const money = n => CURRENCY + Math.round(n).toLocaleString('en-US');
+const money = n => CURRENCY + (Number.isInteger(+n) ? (+n).toLocaleString("en-GB") : (+n).toFixed(2));
 const root = $('om'), box = root.firstElementChild;
 let cat = CATS[0], qty = 1, items = [], custom = null, file = null, fileUrl = '', opener = null;
 
 const fill = (select, labels) => select.replaceChildren(...labels.map((l, i) => new Option(l, i)));
-const unit = () => Math.round(cat.items[$('omProduct').value].price * OPTIONS[cat.name].sizes[$('omSize').value][1]);
+const unit = () => Math.round(cat.items[$('omProduct').value].price * opts(cat).sizes[$('omSize').value][1] * 100) / 100;
 const showPrice = () => { $('omQty').textContent = qty; $('omUnit').textContent = `${money(unit())} each`; };
 
 function setCat(c) {
   cat = c;
   [...$('omCats').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === c.name));
   fill($('omProduct'), c.items.map(p => p.name));
-  fill($('omFlavour'), OPTIONS[c.name].flavours);
-  fill($('omSize'), OPTIONS[c.name].sizes.map(s => s[0]));
+  fill($('omFlavour'), opts(c).flavours);
+  fill($('omSize'), opts(c).sizes.map(s => s[0]));
   showPrice();
 }
-CATS.forEach(c => { const b = make('button', c.name); b.type = 'button'; b.onclick = () => setCat(c); $('omCats').append(b); });
+const catButtons = () => $('omCats').replaceChildren(...CATS.map(c => { const b = make('button', c.name); b.type = 'button'; b.onclick = () => setCat(c); return b; }));
+catButtons();
+window.ydOrderRefresh = () => {
+  const list = CATEGORIES.filter(c => c.items.length);
+  if (!list.length) return;
+  CATS = list; catButtons(); setCat(CATS[0]);
+};
+window.ydOrderOffer = o => {
+  const item = { name: o.name, flavour: 'Special offer', size: o.badge || 'Offer', note: '', price: +o.offerPrice || 0, qty: 1 };
+  const same = items.find(i => ['name','flavour','size','note','price'].every(k => i[k] === item[k]));
+  if (same) same.qty += 1; else items.push(item);
+  summary(); openOrderModal();
+};
 
 function setTab(tab) {
   document.querySelectorAll('.om [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -1402,5 +1473,89 @@ fromHash();
 </script>
 <!-- ===== END ORDER MODAL ===== -->
 
+<!-- ===== Yummy Delicious: admin sync (same block in index.html and stories.html, just before </body>) ===== -->
+<style>
+.yd-offer{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:center;max-width:760px;margin:0 auto 40px;padding:20px;background:#FDF3E7;border:2px solid #EFC7B6;border-radius:28px;text-align:left;color:#231916;box-shadow:0 24px 44px -28px rgba(35,25,22,.45)}
+.yd-offer img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px}
+.yd-offer h3{font:700 1.8rem/1.2 'Playfair Display',Georgia,serif;margin:10px 0 6px;overflow-wrap:anywhere}
+.yd-offer s{color:#6B5A53;margin-right:12px}
+.yd-offer strong{font-size:1.8rem;color:#B8533E}
+.yd-offer p{margin-bottom:8px}
+.yd-badge{display:inline-block;padding:3px 12px;border-radius:999px;background:#B8533E;color:#fff;font-size:.78rem;font-weight:700}
+@media (max-width:620px){.yd-offer{grid-template-columns:1fr;text-align:center}}
+.yd-offer .btn{margin-top:6px;padding:12px 28px;border:0;border-radius:999px;background:#231916;color:#fff;font-weight:700;cursor:pointer}
+.yd-offer .btn:hover{background:#B8533E}
+.post .yd-body p{white-space:pre-line}
+</style>
+<script>
+(async () => {
+  const KEY = 'yd_site_data';
+  /* 1. this browser (what you saved in admin.html) */
+  const fromDB = () => new Promise(done => {
+    try {
+      const r = indexedDB.open('yd_store', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onerror = () => done(null);
+      r.onsuccess = () => {
+        const db = r.result, q = db.transaction('kv').objectStore('kv').get(KEY);
+        q.onsuccess = () => { done(q.result || null); db.close(); };
+        q.onerror = () => { done(null); db.close(); };
+      };
+    } catch { done(null); }
+  });
+  let local = await fromDB();
+  if (!local) try { local = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  /* 2. the published file next to this page (what visitors get) */
+  let published = null;
+  try { const r = await fetch('yd_site_data.json', { cache: 'no-store' }); if (r.ok) published = await r.json(); } catch {}
+  const data = [local, published].filter(Boolean).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (!data) return;
+
+  const ok = v => typeof v === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(v);
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
+  const money = n => '£' + (Number.isInteger(+n) ? (+n).toLocaleString('en-GB') : (+n).toFixed(2));
+
+  /* ----- home page. An empty section keeps the content already on the page ----- */
+  const cats = (data.categories || []).map(c => ({
+    name: c.name, tagline: c.tagline, cover: ok(c.image) ? c.image : '',
+    items: (data.items || []).filter(i => i.categoryId === c.id).map(i => ({ name: i.name, price: +i.price || 0, desc: i.desc, badge: i.badge, img: ok(i.image) ? i.image : '' }))
+  }));
+  if (cats.length && window.ydMenu) { window.ydMenu(cats); window.ydOrderRefresh?.(); }
+
+  const best = [...(data.bestSellers || [])].sort((a, b) => a.order - b.order).filter(b => ok(b.image))
+    .map(b => ({ name: b.name, price: +b.price || 0, desc: b.desc, img: b.image }));
+  if (best.length) window.ydBest?.(best);
+
+  const photos = (data.gallery || []).filter(g => ok(g.image)).map(g => ({ src: g.image, caption: g.caption }));
+  if (photos.length) window.ydGallery?.(photos);
+
+  const o = data.offer, grid = document.getElementById('catGrid');
+  if (o && o.enabled && o.name && grid) {
+    const order = el('button', { type: 'button', className: 'btn', textContent: 'Order Offer' });
+    order.onclick = () => window.ydOrderOffer?.(o);
+    grid.parentElement.insertBefore(el('article', { className: 'yd-offer' },
+      ok(o.image) && el('img', { src: o.image, alt: o.name }),
+      el('div', {},
+        o.badge && el('span', { className: 'yd-badge', textContent: o.badge }),
+        el('h3', { textContent: o.name }),
+        el('p', {}, +o.originalPrice > +o.offerPrice && el('s', { textContent: money(o.originalPrice) }), el('strong', { textContent: money(o.offerPrice) })),
+        o.note && el('p', { textContent: o.note }),
+        order)), grid);
+  }
+
+  /* ----- stories page: your posts go above the ones already there ----- */
+  const list = document.querySelector('.post-list');
+  if (list) list.prepend(...(data.posts || []).map(p => {
+    const paragraphs = String(p.body || '').split(/\n\s*\n/).filter(t => t.trim()).map(t =>
+      /^#{1,6}\s/.test(t) && !t.includes('\n') ? el('h3', { textContent: t.replace(/^#+\s*/, '') }) : el('p', { textContent: t.trim() }));
+    const long = String(p.body || '').length > 900;
+    return el('article', { className: 'post' + (long ? ' long' : '') + (ok(p.image) ? '' : ' no-img') },
+      ok(p.image) && el('img', { src: p.image, alt: p.title }),
+      el('div', { className: 'post-body yd-body' },
+        (p.tag || p.date) && el('p', {}, p.tag && el('span', { className: 'yd-badge', textContent: p.tag }), ' ' + (p.date || '')),
+        el('h2', { textContent: p.title }), ...paragraphs));
+  }));
+})();
+</script>
 </body>
 </html>

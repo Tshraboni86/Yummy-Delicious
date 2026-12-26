@@ -227,6 +227,7 @@ function photo(story, alt) {
     box.textContent = story.title;
     img.replaceWith(box);
   };
+  if (!story.img) return el('span', story.title, 'missing');   /* admin post without a picture */
   img.src = story.img;
   return img;
 }
@@ -244,12 +245,15 @@ function openStory(story) {
   title.id = 'storyTitle';
   const paras = story.body.split('\n').map(line =>
     el((story.heads || []).includes(line) ? 'h3' : 'p', line));
-  $('text').replaceChildren(title, ...paras);
+  const meta = story.meta ? [el('p', story.meta)] : [];          /* tag and date of admin posts */
+  $('text').replaceChildren(title, ...meta, ...paras);
   modal.showModal();
   $('text').scrollTop = 0;
 }
 
-/* Three copies of the five cards make the loop seamless */
+/* Three copies of the cards make the loop seamless */
+function build() {
+track.replaceChildren();
 for (let copy = 0; copy < 3; copy++) {
   STORIES.forEach(story => {
     const card = el('button', '', 'card');
@@ -264,6 +268,8 @@ for (let copy = 0; copy < 3; copy++) {
     track.append(card);
   });
 }
+}
+build();
 
 const SPEED = 28; /* pixels per second */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -337,6 +343,46 @@ document.fonts.ready.then(size);
 addEventListener('resize', size);
 size();
 requestAnimationFrame(frame);
+
+/* ===== Posts from admin.html appear as new cards at the start ===== */
+(async () => {
+  const KEY = 'yd_site_data';
+  const fromDB = () => new Promise(done => {
+    try {
+      const r = indexedDB.open('yd_store', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onerror = () => done(null);
+      r.onsuccess = () => {
+        const db = r.result, q = db.transaction('kv').objectStore('kv').get(KEY);
+        q.onsuccess = () => { done(q.result || null); db.close(); };
+        q.onerror = () => { done(null); db.close(); };
+      };
+    } catch { done(null); }
+  });
+  let local = await fromDB();                                  /* saved in this browser */
+  if (!local) try { local = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  let published = null;                                        /* file uploaded with the site */
+  try { const r = await fetch('yd_site_data.json', { cache: 'no-store' }); if (r.ok) published = await r.json(); } catch {}
+  const data = [local, published].filter(Boolean).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  const posts = (data?.posts || []).filter(p => p && p.title);
+  if (!posts.length) return;
+
+  STORIES.unshift(...posts.map(p => {
+    const lines = String(p.body || '').split('\n').map(l => l.trim()).filter(Boolean);
+    const isHead = l => /^#{1,6}\s/.test(l);
+    const strip = l => l.replace(/^#{1,6}\s+/, '');
+    return {
+      title: String(p.title),
+      img: /^data:image\/(png|jpe?g|webp);base64,/.test(p.image) ? p.image : '',
+      meta: [p.tag, p.date].filter(Boolean).join(' · '),
+      heads: lines.filter(isHead).map(strip),
+      body: lines.map(strip).join('\n')
+    };
+  }));
+  build();
+  pos = 0;
+  size();
+})();
 </script>
 </body>
 </html>

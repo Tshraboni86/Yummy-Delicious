@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Yummy Delicious Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FAF7F2;--peach:#FDF3E7;--ink:#231916;--accent:#B8533E;--muted:#6B5A53;--line:rgba(35,25,22,.12);color-scheme:only light}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;line-height:1.2}
+h1 em,.brand em{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.small{min-height:34px;padding:5px 13px;font-size:.84rem}
+.btn.danger{color:#A3261B}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--peach)}
+.gate form{width:min(380px,100%);background:#fff;border-radius:24px;padding:34px;box-shadow:0 30px 60px -30px rgba(35,25,22,.35);text-align:center}
+.gate p{color:var(--muted);margin:8px 0 20px}
+.gate .btn{width:100%;margin-top:12px}
+.err{color:#A3261B;min-height:1.4em;margin-top:8px;font-size:.88rem}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside{background:var(--ink);color:#F6EDE6;padding:24px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.brand{font:700 1.3rem 'Playfair Display',Georgia,serif;margin:0 8px 20px}
+aside nav{display:flex;flex-direction:column;gap:4px}
+aside nav button{all:unset;cursor:pointer;padding:11px 14px;border-radius:12px;font-weight:600;white-space:nowrap}
+aside nav button:hover{background:rgba(255,255,255,.08)}
+aside nav button[aria-current="page"]{background:var(--accent)}
+aside nav button:focus-visible{outline:3px solid #F6C7B6}
+aside .btn{margin-top:auto;background:transparent;color:inherit;border-color:rgba(255,255,255,.25)}
+main{padding:clamp(18px,3.5vw,44px);min-width:0}
+.title{margin-bottom:22px}
+.title h1{font-size:clamp(1.7rem,3vw,2.3rem)}
+.title p{color:var(--muted);margin-top:4px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.4vw,28px);margin-bottom:24px}
+.panel h2{font-size:1.25rem;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 28px}
+label.f{display:block;font-weight:600;font-size:.86rem;margin-bottom:14px}
+label.f input:not([type=checkbox]),label.f select,label.f textarea{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--cream);font-weight:400}
+label.f textarea{min-height:90px;resize:vertical}
+label.f textarea.story{min-height:260px}
+label.f input[type=file]{padding:9px}
+.check{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:16px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.preview{display:block;max-width:200px;max-height:200px;object-fit:cover;border-radius:14px;margin:-4px 0 14px;border:1px solid var(--line)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card img,.card .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--peach)}
+.card .noimg{display:grid;place-items:center;color:var(--muted);font-size:.82rem}
+.card b{overflow-wrap:anywhere}
+.card small{color:var(--muted);overflow-wrap:anywhere}
+.card .actions{margin-top:auto;padding-top:6px;gap:6px}
+.tag{align-self:flex-start;background:#F8DDD1;color:#7E3425;font-size:.74rem;font-weight:700;border-radius:999px;padding:2px 10px}
+.empty{color:var(--muted);padding:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}
+.stat{all:unset;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:block}
+.stat:hover{border-color:var(--accent)}
+.stat:focus-visible{outline:3px solid var(--accent)}
+.stat b{display:block;font:700 2.2rem 'Playfair Display',Georgia,serif;color:var(--accent)}
+.stat span{color:var(--muted);font-weight:600}
+.note{background:var(--peach);border-radius:14px;padding:14px 16px;font-size:.9rem;margin-top:16px}
+.offer{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;align-items:center;background:var(--peach);border:2px solid #EFC7B6;border-radius:24px;padding:18px;max-width:640px}
+.offer img,.offer .noimg{width:180px;height:180px;object-fit:cover;border-radius:16px;background:#fff;display:grid;place-items:center;color:var(--muted)}
+.offer h3{font-size:1.5rem;margin:8px 0;overflow-wrap:anywhere}
+.offer s{color:var(--muted);margin-right:10px}
+.offer strong{font-size:1.5rem;color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:92vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:#A3261B}
+dialog{margin:auto;width:min(720px,calc(100% - 24px));max-height:90vh;border:0;border-radius:22px;padding:26px;background:#fff}
+dialog::backdrop{background:rgba(24,16,12,.7)}
+dialog img{max-width:100%;max-height:320px;display:block;border-radius:16px;margin:14px 0}
+dialog .body{white-space:pre-wrap;margin:12px 0 18px;overflow-wrap:anywhere}
+@media (max-width:820px){
+  .app{display:block}
+  aside{position:sticky;height:auto;z-index:10;padding:10px;flex-direction:row;align-items:center}
+  .brand{display:none}
+  aside nav{flex-direction:row;overflow-x:auto;flex:1}
+  aside .btn{margin:0}
+  .offer{grid-template-columns:1fr}
+  .offer img,.offer .noimg{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form id="login">
+    <h1>Yummy <em>Delicious</em></h1>
+    <p>Enter the admin passcode.</p>
+    <label class="f">Passcode<input type="password" id="pass" autocomplete="current-password" required></label>
+    <button class="btn primary">Log in</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside>
+    <div class="brand">Yummy <em>Delicious</em></div>
+    <nav id="nav" aria-label="Admin sections"></nav>
+    <button class="btn small" id="logout">Log out</button>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== CHANGE YOUR PASSCODE HERE ===== */
+const ADMIN_PASSCODE = 'yummy2026';
+
+const KEY = 'yd_site_data';
+const blank = () => ({ version: 1, updatedAt: 0, offer: null, categories: [], items: [], bestSellers: [], gallery: [], posts: [] });
+let data = blank(), page = 'overview', editing = null;
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k in n) n[k] = v; else n.setAttribute(k, v); }
+  n.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return n;
+}
+const btn = (text, onclick, cls = '') => el('button', { type: 'button', className: 'btn ' + cls, textContent: text, onclick });
+const money = n => '£' + (Number.isInteger(+n) ? (+n).toLocaleString('en-GB') : (+n).toFixed(2));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let toastTimer;
+function toast(text, bad) {
+  const t = $('toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', bad ? 5000 : 2400);
+}
+
+/* ---------- storage: IndexedDB (large), with a localStorage copy when it fits ---------- */
+const openDB = () => new Promise((ok, no) => {
+  const r = indexedDB.open('yd_store', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+async function idb(mode, fn) {
+  const db = await openDB();
+  return new Promise((ok, no) => {
+    const tx = db.transaction('kv', mode), req = fn(tx.objectStore('kv'));
+    tx.oncomplete = () => { db.close(); ok(req.result); };
+    tx.onerror = tx.onabort = () => { db.close(); no(tx.error); };
+  });
+}
+async function load() {
+  let saved = null;
+  try { saved = await idb('readonly', s => s.get(KEY)); } catch { /* storage blocked */ }
+  if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* none */ }
+  if (saved) data = clean(saved);
+}
+async function commit(next, message = 'Saved') {
+  next.updatedAt = Date.now();
+  const json = JSON.stringify(next);
+  let inIDB = false, inLS = false;
+  try { await idb('readwrite', s => s.put(next, KEY)); inIDB = true; } catch { /* try localStorage */ }
+  try { localStorage.setItem(KEY, json); inLS = true; } catch { try { localStorage.removeItem(KEY); } catch {} }
+  if (!inIDB && !inLS) { toast('Could not save. Storage is full or blocked in this browser.', true); return false; }
+  data = next; toast(message); return true;
+}
+const copy = () => structuredClone(data);
+
+/* Only accept the fields and picture types this panel creates */
+function clean(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.categories)) throw new Error('This is not a Yummy Delicious data file.');
+  const img = v => typeof v === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(v) ? v : '';
+  const str = v => typeof v === 'string' ? v : '';
+  const num = v => Number.isFinite(+v) ? +v : 0;
+  const list = (a, shape) => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').map(x => ({ id: str(x.id) || uid(), ...shape(x) }));
+  const o = raw.offer;
+  return {
+    version: 1, updatedAt: num(raw.updatedAt),
+    offer: o && typeof o === 'object' ? { enabled: !!o.enabled, badge: str(o.badge), name: str(o.name), originalPrice: num(o.originalPrice), offerPrice: num(o.offerPrice), note: str(o.note), image: img(o.image) } : null,
+    categories: list(raw.categories, x => ({ name: str(x.name), tagline: str(x.tagline), image: img(x.image) })),
+    items: list(raw.items, x => ({ categoryId: str(x.categoryId), name: str(x.name), price: num(x.price), desc: str(x.desc), badge: str(x.badge), image: img(x.image) })),
+    bestSellers: list(raw.bestSellers, x => ({ name: str(x.name), price: num(x.price), desc: str(x.desc), order: num(x.order), image: img(x.image) })),
+    gallery: list(raw.gallery, x => ({ caption: str(x.caption), image: img(x.image) })),
+    posts: list(raw.posts, x => ({ title: str(x.title), tag: str(x.tag), body: str(x.body), date: str(x.date), image: img(x.image) }))
+  };
+}
+
+/* ---------- picture compression ---------- */
+async function compress(file, max = 1100) {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Please choose a PNG, JPG or WebP picture.');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) });
+    const x = cv.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, cv.width, cv.height);
+    let out = cv.toDataURL('image/webp', .82);
+    if (!out.startsWith('data:image/webp')) {      // browsers without WebP export
+      x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+      out = cv.toDataURL('image/jpeg', .82);
+    }
+    return out;
+  } catch (e) {
+    throw new Error(e.message.startsWith('Please') ? e.message : 'That picture could not be read.');
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- form builder ---------- */
+function buildForm(fields, values, onSave, extra = []) {
+  const state = {}, controls = [];
+  const submit = el('button', { className: 'btn primary', textContent: values.id ? 'Save changes' : 'Add' });
+  let busy = 0, textArea = null;
+  const form = el('form', { noValidate: true });
+  const cols = el('div', { className: 'cols' });
+  for (const f of fields) {
+    let node;
+    if (f.type === 'image') {
+      state[f.key] = values[f.key] || '';
+      const view = el('img', { className: 'preview', alt: 'Preview', hidden: !state[f.key] });
+      if (state[f.key]) view.src = state[f.key];
+      const input = el('input', { type: 'file', accept: 'image/png, image/jpeg, image/webp' });
+      input.onchange = async () => {
+        const file = input.files[0]; if (!file) return;
+        busy++; submit.disabled = true;
+        try { state[f.key] = await compress(file, f.max); view.src = state[f.key]; view.hidden = false; }
+        catch (e) { input.value = ''; toast(e.message, true); }
+        finally { submit.disabled = --busy > 0; }
+      };
+      node = el('div', {}, el('label', { className: 'f' }, f.label + (f.required ? ' *' : ''), input), view);
+    } else if (f.type === 'check') {
+      const input = el('input', { type: 'checkbox', checked: !!values[f.key] });
+      controls.push([f, input]);
+      node = el('label', { className: 'check' }, input, f.label);
+    } else {
+      let input;
+      if (f.type === 'select') {
+        input = el('select', {}, ...f.options.map(([v, t]) => el('option', { value: v, textContent: t })));
+      } else if (f.type === 'textarea' || f.type === 'story') {
+        input = el('textarea', { className: f.type === 'story' ? 'story' : '' });
+        if (f.type === 'story') textArea = input;
+      } else input = el('input', { type: f.type || 'text' });
+      if (f.type === 'number') { input.min = 0; input.step = f.step || '0.01'; input.inputMode = 'decimal'; }
+      if (f.placeholder) input.placeholder = f.placeholder;
+      if (values[f.key] !== undefined && values[f.key] !== '') input.value = values[f.key];
+      controls.push([f, input]);
+      node = el('label', { className: 'f' }, f.label + (f.required ? ' *' : ''), input);
+      if (f.type === 'story') {
+        const file = el('input', { type: 'file', accept: '.txt,.md,text/plain,text/markdown' });
+        file.onchange = async () => {
+          const chosen = file.files[0]; if (!chosen) return;
+          if (!/\.(txt|md)$/i.test(chosen.name)) { file.value = ''; toast('Please choose a .txt or .md file.', true); return; }
+          if (textArea.value.trim() && !confirm('Replace the story text with the file contents?')) { file.value = ''; return; }
+          textArea.value = (await chosen.text()).replace(/\r\n?/g, '\n');
+          toast('Text loaded. You can edit it below.');
+        };
+        node = el('div', {}, el('label', { className: 'f' }, 'Upload a text file (.txt or .md)', file), node);
+      }
+    }
+    cols.append(node);
+  }
+  const error = el('p', { className: 'err', role: 'alert' });
+  form.append(cols, error, el('div', { className: 'actions' }, submit, ...extra));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (busy) return;
+    const out = { ...state };
+    for (const [f, input] of controls) out[f.key] = f.type === 'check' ? input.checked : f.type === 'number' ? (input.value === '' ? '' : +input.value) : input.value.trim();
+    const missing = fields.find(f => f.required && (out[f.key] === '' || out[f.key] === undefined));
+    const negative = fields.find(f => f.type === 'number' && out[f.key] !== '' && !(out[f.key] >= 0));
+    error.textContent = missing ? `Please add: ${missing.label}.` : negative ? `${negative.label} cannot be negative.` : '';
+    if (missing || negative) return;
+    submit.disabled = true;
+    const problem = await onSave(out);
+    if (problem) error.textContent = problem;
+    submit.disabled = false;
+  };
+  return form;
+}
+
+/* ---------- the sections ---------- */
+const SECTIONS = {
+  categories: {
+    title: 'Categories', one: 'category', intro: 'The cards visitors see first in Our Menu.',
+    fields: () => [
+      { key: 'name', label: 'Category name', required: true },
+      { key: 'tagline', label: 'Short description or tagline' },
+      { key: 'image', label: 'Cover photo', type: 'image', required: true }
+    ],
+    card: c => [c.name, c.tagline, `${data.items.filter(i => i.categoryId === c.id).length} items`]
+  },
+  items: {
+    title: 'Menu Items', one: 'menu item', intro: 'The products inside each category.',
+    fields: () => [
+      { key: 'categoryId', label: 'Category', type: 'select', required: true, options: data.categories.map(c => [c.id, c.name]) },
+      { key: 'name', label: 'Item name', required: true },
+      { key: 'price', label: 'Price (£)', type: 'number', required: true },
+      { key: 'badge', label: 'Badge (optional)', placeholder: 'New, Vegan, Popular' },
+      { key: 'desc', label: 'Short description', type: 'textarea' },
+      { key: 'image', label: 'Item photo', type: 'image', required: true, max: 900 }
+    ],
+    card: i => [i.name, `${money(i.price)} · ${data.categories.find(c => c.id === i.categoryId)?.name || 'No category'}`, i.desc, i.badge]
+  },
+  bestSellers: {
+    title: 'Best Sellers', one: 'best seller', intro: 'Shown in the sliding Best Sellers row, lowest order number first.', reorder: true,
+    fields: () => [
+      { key: 'name', label: 'Item name', required: true },
+      { key: 'price', label: 'Price (£)', type: 'number', required: true },
+      { key: 'order', label: 'Display order', type: 'number', step: '1' },
+      { key: 'desc', label: 'Short description', type: 'textarea' },
+      { key: 'image', label: 'Photo', type: 'image', required: true, max: 900 }
+    ],
+    card: b => [b.name, money(b.price), b.desc, `#${b.order}`]
+  },
+  gallery: {
+    title: 'Gallery', one: 'gallery photo', intro: 'The circling photos. Up to 12 looks best.', reorder: true,
+    fields: () => [
+      { key: 'image', label: 'Photo', type: 'image', required: true, max: 1400 },
+      { key: 'caption', label: 'Caption or alt text (optional)' }
+    ],
+    card: g => [g.caption || 'No caption', '', '']
+  },
+  posts: {
+    title: 'Blog Posts', one: 'blog post', intro: 'New posts appear at the top of Our Stories.',
+    fields: () => [
+      { key: 'title', label: 'Blog title', required: true },
+      { key: 'tag', label: 'Category or tag (optional)', placeholder: 'Kitchen Notes, Pets & Care' },
+      { key: 'image', label: 'Upload picture', type: 'image', max: 1400 },
+      { key: 'body', label: 'Story text', type: 'story', required: true }
+    ],
+    card: p => [p.title, p.body.slice(0, 90) + (p.body.length > 90 ? '…' : ''), p.date, p.tag]
+  }
+};
+const NAV = [['overview', 'Overview'], ['offer', 'Special Offer'], ['categories', 'Categories'], ['items', 'Menu Items'], ['bestSellers', 'Best Sellers'], ['gallery', 'Gallery'], ['posts', 'Blog / Stories']];
+let filter = '';
+
+function go(to) { page = to; editing = null; render(); scrollTo(0, 0); }
+const heading = (title, intro) => el('div', { className: 'title' }, el('h1', { textContent: title }), el('p', { textContent: intro }));
+const panel = (title, ...kids) => el('section', { className: 'panel' }, el('h2', { textContent: title }), ...kids);
+
+function render() {
+  $('nav').replaceChildren(...NAV.map(([id, label]) => {
+    const b = el('button', { type: 'button', textContent: label, onclick: () => go(id) });
+    if (id === page) b.setAttribute('aria-current', 'page');
+    return b;
+  }));
+  $('main').replaceChildren(...(page === 'overview' ? overview() : page === 'offer' ? offerPage() : sectionPage(page)));
+}
+
+function overview() {
+  const stat = (to, value, label) => el('button', { type: 'button', className: 'stat', onclick: () => go(to) }, el('b', { textContent: value }), el('span', { textContent: label }));
+  const size = (new Blob([JSON.stringify(data)]).size / 1048576).toFixed(2);
+  return [
+    heading('Dashboard', 'Manage what appears on your website.'),
+    el('div', { className: 'stats' },
+      stat('categories', data.categories.length, 'Total Categories'),
+      stat('items', data.items.length, 'Total Menu Items'),
+      stat('offer', data.offer?.enabled ? 'On' : 'Off', data.offer?.enabled ? 'Active Offer: ' + data.offer.name : 'Active Offer'),
+      stat('bestSellers', data.bestSellers.length, 'Best Sellers'),
+      stat('gallery', data.gallery.length, 'Gallery Photos'),
+      stat('posts', data.posts.length, 'Blog Posts')),
+    panel('Quick actions', el('div', { className: 'actions' },
+      btn('Edit offer', () => go('offer')), btn('Add category', () => go('categories')), btn('Add menu item', () => go('items')),
+      btn('Add best seller', () => go('bestSellers')), btn('Add photo', () => go('gallery')), btn('Write a post', () => go('posts')))),
+    panel('Backup and publish',
+      el('div', { className: 'actions' }, btn('Export Data (JSON)', exportData, 'dark'), btn('Import Data (JSON)', () => $('importFile').click())),
+      el('p', { className: 'note', textContent: `Current data size: ${size} MB. Changes are saved in this browser only. To show them to visitors, export yd_site_data.json, put it in the same folder as index.html and upload it with your website.` }))
+  ];
+}
+
+function offerCard(o) {
+  return el('div', { className: 'offer' },
+    o.image ? el('img', { src: o.image, alt: o.name }) : el('div', { className: 'noimg', textContent: 'No photo' }),
+    el('div', {},
+      o.badge && el('span', { className: 'tag', textContent: o.badge }),
+      el('h3', { textContent: o.name || 'Offer product name' }),
+      el('p', {}, o.originalPrice > o.offerPrice ? el('s', { textContent: money(o.originalPrice) }) : null, el('strong', { textContent: money(o.offerPrice || 0) })),
+      o.note && el('p', { textContent: o.note }),
+      el('span', { className: 'btn primary small', textContent: 'Order Offer' })));
+}
+function offerPage() {
+  const o = data.offer || { enabled: true };
+  const preview = el('div');
+  const form = buildForm([
+    { key: 'enabled', label: 'Show this offer on the website', type: 'check' },
+    { key: 'badge', label: 'Offer badge text', placeholder: 'Weekend Special, 20% OFF' },
+    { key: 'name', label: 'Offer product name', required: true },
+    { key: 'originalPrice', label: 'Original price (£)', type: 'number', required: true },
+    { key: 'offerPrice', label: 'Offer price (£)', type: 'number', required: true },
+    { key: 'note', label: 'Short description or note', type: 'textarea', placeholder: 'Available while stocks last' },
+    { key: 'image', label: 'Upload product photo', type: 'image', required: true }
+  ], o, async values => {
+    if (values.offerPrice > values.originalPrice) return 'The offer price is higher than the original price.';
+    const next = copy(); next.offer = values;
+    if (await commit(next, 'Offer saved')) render();
+  });
+  form.querySelector('.actions button').textContent = data.offer ? 'Save changes' : 'Create offer';
+  const redraw = () => {
+    const [, badge, name, was, now, note] = form.querySelectorAll('input,textarea');
+    const image = form.querySelector('img.preview');
+    preview.replaceChildren(offerCard({ badge: badge.value, name: name.value, originalPrice: +was.value, offerPrice: +now.value, note: note.value, image: image.hidden ? '' : image.src }));
+  };
+  form.addEventListener('input', redraw);
+  new MutationObserver(redraw).observe(form.querySelector('img.preview'), { attributes: true });
+  redraw();
+  const saved = data.offer && panel('Saved offer',
+    el('p', { className: 'empty', textContent: data.offer.enabled ? 'It is switched on and shows in Our Menu.' : 'It is switched off and hidden from visitors.' }),
+    el('div', { className: 'actions' },
+      btn('Edit', () => { form.querySelector('input[type=text]').focus(); form.scrollIntoView({ behavior: 'smooth' }); }),
+      btn(data.offer.enabled ? 'Switch off' : 'Switch on', async () => { const next = copy(); next.offer.enabled = !next.offer.enabled; if (await commit(next)) render(); }),
+      btn('Delete offer', async () => { if (!confirm('Delete this offer?')) return; const next = copy(); next.offer = null; if (await commit(next, 'Offer deleted')) render(); }, 'danger')));
+  return [heading('Special Offer', 'One featured product at the top of Our Menu.'), panel('Offer details', form), panel('Live preview', preview), saved].filter(Boolean);
+}
+
+function sectionPage(key) {
+  const s = SECTIONS[key], out = [heading(s.title, s.intro)];
+  if (key === 'items' && !data.categories.length) {
+    return [...out, panel('Add a category first', el('p', { className: 'empty', textContent: 'Menu items belong to a category.' }), btn('Go to Categories', () => go('categories'), 'primary'))];
+  }
+  const current = data[key].find(x => x.id === editing);
+  const nextOrder = Math.max(0, ...data.bestSellers.map(b => b.order)) + 1;
+  const values = current || (key === 'bestSellers' ? { order: nextOrder } : key === 'items' && filter ? { categoryId: filter } : {});
+  const form = buildForm(s.fields(), values, async v => {
+    const next = copy();
+    const record = { ...current, ...v, id: current?.id || uid() };
+    if (key === 'posts') record.date = current?.date || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (key === 'bestSellers' && record.order === '') record.order = nextOrder;
+    if (current) next[key] = next[key].map(x => x.id === record.id ? record : x);
+    else if (key === 'posts') next[key].unshift(record);
+    else next[key].push(record);
+    if (key === 'bestSellers') next[key].sort((a, b) => a.order - b.order);
+    if (await commit(next, current ? 'Changes saved' : `Added ${s.one}`)) { editing = null; render(); }
+  }, current ? [btn('Cancel', () => { editing = null; render(); })] : []);
+  out.push(panel(current ? `Edit ${s.one}` : `Add new ${s.one}`, form));
+
+  let rows = data[key], tools = null;
+  if (key === 'items') {
+    if (!data.categories.some(c => c.id === filter)) filter = '';
+    const select = el('select', {}, el('option', { value: '', textContent: 'All categories' }), ...data.categories.map(c => el('option', { value: c.id, textContent: c.name })));
+    select.value = filter; select.onchange = () => { filter = select.value; editing = null; render(); };
+    tools = el('label', { className: 'f' }, 'Filter by category', select);
+    if (filter) rows = rows.filter(r => r.categoryId === filter);
+  }
+  const cards = rows.map((row, n) => {
+    const [title, line, extra, tag] = s.card(row);
+    return el('article', { className: 'card' },
+      row.image ? el('img', { src: row.image, alt: title }) : el('div', { className: 'noimg', textContent: 'No picture' }),
+      tag && el('span', { className: 'tag', textContent: tag }),
+      el('b', { textContent: title }), line && el('small', { textContent: line }), extra && el('small', { textContent: extra }),
+      el('div', { className: 'actions' },
+        s.reorder && btn('↑', () => move(key, row.id, -1), 'small'), s.reorder && btn('↓', () => move(key, row.id, 1), 'small'),
+        key === 'posts' && btn('Preview', () => previewPost(row), 'small'),
+        btn('Edit', () => { editing = row.id; render(); scrollTo({ top: 0, behavior: 'smooth' }); }, 'small'),
+        btn('Delete', () => remove(key, row), 'small danger')));
+  });
+  out.push(panel(`Your ${s.title.toLowerCase()} (${rows.length})`, ...[tools, cards.length ? el('div', { className: 'cards' }, ...cards) : el('p', { className: 'empty', textContent: 'Nothing here yet. Your website keeps its current content for this section until you add something.' })].filter(Boolean)));
+  return out;
+}
+
+async function move(key, id, step) {
+  const next = copy(), list = next[key], i = list.findIndex(x => x.id === id), j = i + step;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  if (key === 'bestSellers') list.forEach((x, n) => x.order = n + 1);
+  if (await commit(next, 'Order updated')) render();
+}
+async function remove(key, row) {
+  const inside = key === 'categories' ? data.items.filter(i => i.categoryId === row.id).length : 0;
+  if (!confirm(`Delete "${row.name || row.title || row.caption || 'this photo'}"?` + (inside ? ` Its ${inside} menu item(s) will be deleted too.` : ''))) return;
+  const next = copy();
+  next[key] = next[key].filter(x => x.id !== row.id);
+  if (key === 'categories') next.items = next.items.filter(i => i.categoryId !== row.id);
+  if (await commit(next, 'Deleted')) { if (editing === row.id) editing = null; render(); }
+}
+function previewPost(p) {
+  const d = $('dlg');
+  d.replaceChildren(...[p.tag && el('span', { className: 'tag', textContent: p.tag }), el('h2', { textContent: p.title }), el('small', { textContent: p.date }),
+    p.image && el('img', { src: p.image, alt: '' }), el('div', { className: 'body', textContent: p.body }), btn('Close', () => d.close(), 'dark')].filter(Boolean));
+  d.showModal();
+}
+
+/* ---------- export / import ---------- */
+function exportData() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  const a = el('a', { href: url, download: 'yd_site_data.json' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('yd_site_data.json downloaded');
+}
+$('importFile').onchange = async () => {
+  const file = $('importFile').files[0]; $('importFile').value = '';
+  if (!file) return;
+  try {
+    const next = clean(JSON.parse(await file.text()));
+    if (!confirm('Replace everything in this admin panel with the imported file?')) return;
+    if (await commit(next, 'Data imported')) { editing = null; filter = ''; render(); }
+  } catch (e) { toast(e instanceof SyntaxError ? 'That file is not valid JSON.' : e.message, true); }
+};
+
+/* ---------- login ---------- */
+async function enter() {
+  $('gate').hidden = true; $('app').hidden = false;
+  try { await load(); } catch { toast('Saved data could not be read. Import a backup.', true); }
+  render();
+}
+$('login').onsubmit = e => {
+  e.preventDefault();
+  if ($('pass').value !== ADMIN_PASSCODE) { $('loginErr').textContent = 'Wrong passcode.'; $('pass').select(); return; }
+  try { sessionStorage.setItem('yd_admin', '1'); } catch {}
+  $('pass').value = ''; $('loginErr').textContent = ''; enter();
+};
+$('logout').onclick = () => { try { sessionStorage.removeItem('yd_admin'); } catch {} location.reload(); };
+try { if (sessionStorage.getItem('yd_admin')) enter(); } catch {}
+</script>
+</body>
+</html>
