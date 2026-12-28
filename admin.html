@@ -61,6 +61,7 @@ label.f input[type=file]{padding:9px}
 .card .actions{margin-top:auto;padding-top:6px;gap:6px}
 .tag{align-self:flex-start;background:#F8DDD1;color:#7E3425;font-size:.74rem;font-weight:700;border-radius:999px;padding:2px 10px}
 .empty{color:var(--muted);padding:12px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}
 .stat{all:unset;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:block}
 .stat:hover{border-color:var(--accent)}
@@ -122,7 +123,7 @@ dialog .body{white-space:pre-wrap;margin:12px 0 18px;overflow-wrap:anywhere}
 const ADMIN_PASSCODE = 'yummy2026';
 
 const KEY = 'yd_site_data';
-const blank = () => ({ version: 1, updatedAt: 0, offer: null, categories: [], items: [], bestSellers: [], gallery: [], posts: [] });
+const blank = () => ({ version: 1, updatedAt: 0, offers: [], categories: [], items: [], bestSellers: [], gallery: [], posts: [] });
 let data = blank(), page = 'overview', editing = null;
 
 /* ---------- small helpers ---------- */
@@ -180,10 +181,10 @@ function clean(raw) {
   const str = v => typeof v === 'string' ? v : '';
   const num = v => Number.isFinite(+v) ? +v : 0;
   const list = (a, shape) => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').map(x => ({ id: str(x.id) || uid(), ...shape(x) }));
-  const o = raw.offer;
+  const offers = Array.isArray(raw.offers) ? raw.offers : raw.offer ? [raw.offer] : [];   // older files had one offer
   return {
     version: 1, updatedAt: num(raw.updatedAt),
-    offer: o && typeof o === 'object' ? { enabled: !!o.enabled, badge: str(o.badge), name: str(o.name), originalPrice: num(o.originalPrice), offerPrice: num(o.offerPrice), note: str(o.note), image: img(o.image) } : null,
+    offers: list(offers, x => ({ enabled: !!x.enabled, badge: str(x.badge), name: str(x.name), originalPrice: num(x.originalPrice), offerPrice: num(x.offerPrice), note: str(x.note), imageBase64: img(x.imageBase64 || x.image) })),
     categories: list(raw.categories, x => ({ name: str(x.name), tagline: str(x.tagline), image: img(x.image) })),
     items: list(raw.items, x => ({ categoryId: str(x.categoryId), name: str(x.name), price: num(x.price), desc: str(x.desc), badge: str(x.badge), image: img(x.image) })),
     bestSellers: list(raw.bestSellers, x => ({ name: str(x.name), price: num(x.price), desc: str(x.desc), order: num(x.order), image: img(x.image) })),
@@ -287,6 +288,20 @@ function buildForm(fields, values, onSave, extra = []) {
 
 /* ---------- the sections ---------- */
 const SECTIONS = {
+  offers: {
+    title: 'Offers', one: 'offer', intro: 'Every switched-on offer shows in Our Menu, in this order.', reorder: true,
+    fields: () => [
+      { key: 'enabled', label: 'Show this offer on the website', type: 'check' },
+      { key: 'badge', label: 'Extra badge text (discount % is added automatically)', placeholder: 'Weekend Special' },
+      { key: 'name', label: 'Offer product name', required: true },
+      { key: 'originalPrice', label: 'Original price (£)', type: 'number', required: true },
+      { key: 'offerPrice', label: 'Offer price (£)', type: 'number', required: true },
+      { key: 'note', label: 'Short description or note', type: 'textarea', placeholder: 'Available while stocks last' },
+      { key: 'imageBase64', label: 'Upload product photo', type: 'image', required: true }
+    ],
+    check: v => v.offerPrice > v.originalPrice ? 'The offer price is higher than the original price.' : '',
+    card: o => [o.name, `${o.originalPrice > o.offerPrice ? 'Was ' + money(o.originalPrice) + ', now ' : ''}${money(o.offerPrice)}`, o.note, [o.enabled ? '' : 'Switched off', ...offerLabels(o)].filter(Boolean).join(' · ') || 'On']
+  },
   categories: {
     title: 'Categories', one: 'category', intro: 'The cards visitors see first in Our Menu.',
     fields: () => [
@@ -338,7 +353,7 @@ const SECTIONS = {
     card: p => [p.title, p.body.slice(0, 90) + (p.body.length > 90 ? '…' : ''), p.date, p.tag]
   }
 };
-const NAV = [['overview', 'Overview'], ['offer', 'Special Offer'], ['categories', 'Categories'], ['items', 'Menu Items'], ['bestSellers', 'Best Sellers'], ['gallery', 'Gallery'], ['posts', 'Blog / Stories']];
+const NAV = [['overview', 'Overview'], ['offers', 'Special Offers'], ['categories', 'Categories'], ['items', 'Menu Items'], ['bestSellers', 'Best Sellers'], ['gallery', 'Gallery'], ['posts', 'Blog / Stories']];
 let filter = '';
 
 function go(to) { page = to; editing = null; render(); scrollTo(0, 0); }
@@ -351,7 +366,7 @@ function render() {
     if (id === page) b.setAttribute('aria-current', 'page');
     return b;
   }));
-  $('main').replaceChildren(...(page === 'overview' ? overview() : page === 'offer' ? offerPage() : sectionPage(page)));
+  $('main').replaceChildren(...(page === 'overview' ? overview() : sectionPage(page)));
 }
 
 function overview() {
@@ -362,12 +377,12 @@ function overview() {
     el('div', { className: 'stats' },
       stat('categories', data.categories.length, 'Total Categories'),
       stat('items', data.items.length, 'Total Menu Items'),
-      stat('offer', data.offer?.enabled ? 'On' : 'Off', data.offer?.enabled ? 'Active Offer: ' + data.offer.name : 'Active Offer'),
+      stat('offers', data.offers.filter(o => o.enabled).length, `Active Offers (of ${data.offers.length})`),
       stat('bestSellers', data.bestSellers.length, 'Best Sellers'),
       stat('gallery', data.gallery.length, 'Gallery Photos'),
       stat('posts', data.posts.length, 'Blog Posts')),
     panel('Quick actions', el('div', { className: 'actions' },
-      btn('Edit offer', () => go('offer')), btn('Add category', () => go('categories')), btn('Add menu item', () => go('items')),
+      btn('Add offer', () => go('offers')), btn('Add category', () => go('categories')), btn('Add menu item', () => go('items')),
       btn('Add best seller', () => go('bestSellers')), btn('Add photo', () => go('gallery')), btn('Write a post', () => go('posts')))),
     panel('Backup and publish',
       el('div', { className: 'actions' }, btn('Export Data (JSON)', exportData, 'dark'), btn('Import Data (JSON)', () => $('importFile').click())),
@@ -375,50 +390,22 @@ function overview() {
   ];
 }
 
+/* discount worked out from the two prices; a typed badge is added unless it is itself a percentage */
+function offerLabels(o) {
+  const off = +o.originalPrice > +o.offerPrice ? Math.max(1, Math.round((1 - o.offerPrice / o.originalPrice) * 100)) : 0;
+  const text = String(o.badge || '').trim();
+  return [off ? off + '% OFF' : '', off && text.includes('%') ? '' : text].filter(Boolean);
+}
 function offerCard(o) {
   return el('div', { className: 'offer' },
-    o.image ? el('img', { src: o.image, alt: o.name }) : el('div', { className: 'noimg', textContent: 'No photo' }),
+    o.imageBase64 ? el('img', { src: o.imageBase64, alt: o.name }) : el('div', { className: 'noimg', textContent: 'No photo' }),
     el('div', {},
-      o.badge && el('span', { className: 'tag', textContent: o.badge }),
+      el('div', { className: 'tags' }, ...offerLabels(o).map(t => el('span', { className: 'tag', textContent: t }))),
       el('h3', { textContent: o.name || 'Offer product name' }),
       el('p', {}, o.originalPrice > o.offerPrice ? el('s', { textContent: money(o.originalPrice) }) : null, el('strong', { textContent: money(o.offerPrice || 0) })),
       o.note && el('p', { textContent: o.note }),
       el('span', { className: 'btn primary small', textContent: 'Order Offer' })));
 }
-function offerPage() {
-  const o = data.offer || { enabled: true };
-  const preview = el('div');
-  const form = buildForm([
-    { key: 'enabled', label: 'Show this offer on the website', type: 'check' },
-    { key: 'badge', label: 'Offer badge text', placeholder: 'Weekend Special, 20% OFF' },
-    { key: 'name', label: 'Offer product name', required: true },
-    { key: 'originalPrice', label: 'Original price (£)', type: 'number', required: true },
-    { key: 'offerPrice', label: 'Offer price (£)', type: 'number', required: true },
-    { key: 'note', label: 'Short description or note', type: 'textarea', placeholder: 'Available while stocks last' },
-    { key: 'image', label: 'Upload product photo', type: 'image', required: true }
-  ], o, async values => {
-    if (values.offerPrice > values.originalPrice) return 'The offer price is higher than the original price.';
-    const next = copy(); next.offer = values;
-    if (await commit(next, 'Offer saved')) render();
-  });
-  form.querySelector('.actions button').textContent = data.offer ? 'Save changes' : 'Create offer';
-  const redraw = () => {
-    const [, badge, name, was, now, note] = form.querySelectorAll('input,textarea');
-    const image = form.querySelector('img.preview');
-    preview.replaceChildren(offerCard({ badge: badge.value, name: name.value, originalPrice: +was.value, offerPrice: +now.value, note: note.value, image: image.hidden ? '' : image.src }));
-  };
-  form.addEventListener('input', redraw);
-  new MutationObserver(redraw).observe(form.querySelector('img.preview'), { attributes: true });
-  redraw();
-  const saved = data.offer && panel('Saved offer',
-    el('p', { className: 'empty', textContent: data.offer.enabled ? 'It is switched on and shows in Our Menu.' : 'It is switched off and hidden from visitors.' }),
-    el('div', { className: 'actions' },
-      btn('Edit', () => { form.querySelector('input[type=text]').focus(); form.scrollIntoView({ behavior: 'smooth' }); }),
-      btn(data.offer.enabled ? 'Switch off' : 'Switch on', async () => { const next = copy(); next.offer.enabled = !next.offer.enabled; if (await commit(next)) render(); }),
-      btn('Delete offer', async () => { if (!confirm('Delete this offer?')) return; const next = copy(); next.offer = null; if (await commit(next, 'Offer deleted')) render(); }, 'danger')));
-  return [heading('Special Offer', 'One featured product at the top of Our Menu.'), panel('Offer details', form), panel('Live preview', preview), saved].filter(Boolean);
-}
-
 function sectionPage(key) {
   const s = SECTIONS[key], out = [heading(s.title, s.intro)];
   if (key === 'items' && !data.categories.length) {
@@ -426,8 +413,10 @@ function sectionPage(key) {
   }
   const current = data[key].find(x => x.id === editing);
   const nextOrder = Math.max(0, ...data.bestSellers.map(b => b.order)) + 1;
-  const values = current || (key === 'bestSellers' ? { order: nextOrder } : key === 'items' && filter ? { categoryId: filter } : {});
+  const values = current || (key === 'offers' ? { enabled: true } : key === 'bestSellers' ? { order: nextOrder } : key === 'items' && filter ? { categoryId: filter } : {});
   const form = buildForm(s.fields(), values, async v => {
+    const problem = s.check?.(v);
+    if (problem) return problem;
     const next = copy();
     const record = { ...current, ...v, id: current?.id || uid() };
     if (key === 'posts') record.date = current?.date || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -439,6 +428,17 @@ function sectionPage(key) {
     if (await commit(next, current ? 'Changes saved' : `Added ${s.one}`)) { editing = null; render(); }
   }, current ? [btn('Cancel', () => { editing = null; render(); })] : []);
   out.push(panel(current ? `Edit ${s.one}` : `Add new ${s.one}`, form));
+  if (key === 'offers') {                                   // live preview of the card visitors will see
+    const view = el('div'), picture = form.querySelector('img.preview');
+    const redraw = () => {
+      const [, badge, name, was, now, note] = form.querySelectorAll('input,textarea');
+      view.replaceChildren(offerCard({ badge: badge.value, name: name.value, originalPrice: +was.value, offerPrice: +now.value, note: note.value, imageBase64: picture.hidden ? '' : picture.src }));
+    };
+    form.addEventListener('input', redraw);
+    new MutationObserver(redraw).observe(picture, { attributes: true });
+    redraw();
+    out.push(panel('Live preview', view));
+  }
 
   let rows = data[key], tools = null;
   if (key === 'items') {
@@ -451,11 +451,12 @@ function sectionPage(key) {
   const cards = rows.map((row, n) => {
     const [title, line, extra, tag] = s.card(row);
     return el('article', { className: 'card' },
-      row.image ? el('img', { src: row.image, alt: title }) : el('div', { className: 'noimg', textContent: 'No picture' }),
+      row.image || row.imageBase64 ? el('img', { src: row.image || row.imageBase64, alt: title }) : el('div', { className: 'noimg', textContent: 'No picture' }),
       tag && el('span', { className: 'tag', textContent: tag }),
       el('b', { textContent: title }), line && el('small', { textContent: line }), extra && el('small', { textContent: extra }),
       el('div', { className: 'actions' },
         s.reorder && btn('↑', () => move(key, row.id, -1), 'small'), s.reorder && btn('↓', () => move(key, row.id, 1), 'small'),
+        key === 'offers' && btn(row.enabled ? 'Switch off' : 'Switch on', () => toggle(row.id), 'small'),
         key === 'posts' && btn('Preview', () => previewPost(row), 'small'),
         btn('Edit', () => { editing = row.id; render(); scrollTo({ top: 0, behavior: 'smooth' }); }, 'small'),
         btn('Delete', () => remove(key, row), 'small danger')));
@@ -464,6 +465,12 @@ function sectionPage(key) {
   return out;
 }
 
+async function toggle(id) {
+  const next = copy(), offer = next.offers.find(o => o.id === id);
+  if (!offer) return;
+  offer.enabled = !offer.enabled;
+  if (await commit(next, offer.enabled ? 'Offer switched on' : 'Offer switched off')) render();
+}
 async function move(key, id, step) {
   const next = copy(), list = next[key], i = list.findIndex(x => x.id === id), j = i + step;
   if (j < 0 || j >= list.length) return;

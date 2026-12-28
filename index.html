@@ -325,114 +325,175 @@ body{overflow-x:clip}
       </figure>
     </dialog>
   </section>
+  <!-- ===== GALLERY ORBIT SCRIPT: START ===== -->
   <script>
   (() => {
-  /* EDIT: one caption per photo, gallery_1 first */
-  const CAPTIONS = [
-    'From our kitchen 1', 'From our kitchen 2', 'From our kitchen 3', 'From our kitchen 4', 'From our kitchen 5',
-    'From our kitchen 6', 'From our kitchen 7', 'From our kitchen 8', 'From our kitchen 9', 'From our kitchen 10'
-  ];
   const $ = id => document.getElementById(id);
   const ring = $('galRing'), lb = $('lb');
+  const note = ring.querySelector('.gal-center p'), HINT = note.textContent;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const tiles = [];                       // only photos that really exist, in number order
-  let angle = .35, last = 0, raf = 0, onScreen = false, hovering = false;
-  let radius = 0, open = 0, opener = null, uploaded = false;
+  const tiles = [];                        // any number of photos, in order
+  const TAU = Math.PI * 2;
+  let angle = .35, last = 0, raf = 0, onScreen = false, hovering = false, keyboard = false;
+  let rx = 0, high = 0, open = 0, opener = null, uploaded = false;
 
-  /* Per photo: size, and resting height when it is behind the heading (share of the stage height) */
+  /* Variety in size and resting height. Always read with % so any count is safe */
   const SIZE = [1, .82, 1.08, .9, 1.14, .84, 1, .92, 1.1, .86];
   const LIFT = [-.12, .14, -.24, .05, .24, -.16, .11, -.03, .2, -.21];
-  let rx = 0, high = 0;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-  /* 3D orbit: photos circle around the heading, towards you and away again */
+  /* Depth: z runs from -1 (far behind) to 1 (closest) */
+  function paint(t, x, y, z) {
+    const depth = (z + 1) / 2;
+    t.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(.58 + .52 * depth).toFixed(3)})`;
+    t.style.opacity = clamp(.5 + depth * .75, .5, 1).toFixed(2);
+    const px = Math.round(clamp(-z * 4.6 - .4, 0, 4) * 2) / 2;       // half-pixel steps
+    const blur = px ? `blur(${px}px)` : 'none';
+    if (t.style.filter !== blur) t.style.filter = blur;
+    t.style.zIndex = z > 0 ? 60 + Math.round(z * 40) : 40 + Math.round(z * 30);
+  }
+
   function place() {
+    const total = tiles.length;
+    if (!total) return;
+    if (total === 1) {                      // one photo floats in a small circle above the heading
+      paint(tiles[0], Math.cos(angle * 2) * 28, -high * .28 + Math.sin(angle * 2) * 18, 1);
+      return;
+    }
+    const twoRings = total > 12;
     tiles.forEach((t, i) => {
-      const a = angle + i / tiles.length * Math.PI * 2;
-      const z = Math.sin(a), near = (z + 1) / 2;                 // z: -1 far behind, 1 closest
-      const n = +t.dataset.n - 1, side = i % 2 ? 1 : -1;
-      const front = Math.max(0, z);                              // in front, move above or below the heading
-      const lift = LIFT[n % LIFT.length];
-      const y = (lift + (side * (rx < 220 ? .39 : .36) - lift) * front) * high;
-      const scale = .58 + .52 * near;
-      t.style.transform = `translate(-50%,-50%) translate3d(${Math.cos(a) * rx}px,${y}px,0) scale(${scale})`;
-      t.style.opacity = Math.min(1, .5 + near * .75).toFixed(2);
-      const blur = z < -.55 ? 'blur(4px)' : z < -.1 ? 'blur(2px)' : 'none';
-      if (t.style.filter !== blur) t.style.filter = blur;
-      t.style.zIndex = z > 0 ? 60 + Math.round(z * 40) : 40 + Math.round(z * 30);
+      const inner = twoRings && i % 2 === 1;
+      const base = i / total * TAU;
+      const a = base + angle * (inner ? .78 : 1);      // different speeds, so no photo stays hidden
+      const z = Math.sin(a), front = Math.max(0, z);
+      const side = (twoRings ? Math.floor(i / 2) : i) % 2 ? 1 : -1;
+      const lift = LIFT[i % LIFT.length] * (inner ? .6 : 1);
+      /* photos coming to the front pass above or below the heading */
+      const clear = inner ? .25 : (rx < 220 || twoRings ? .39 : .36);
+      const y = (lift + (side * clear - lift) * front) * high;
+      paint(t, Math.cos(a) * rx * (inner ? .62 : 1), y, z);
     });
   }
+
   function size() {
-    const w = ring.clientWidth, long = Math.min(220, Math.max(100, w * .19));
+    const total = tiles.length, w = ring.clientWidth;
+    const shrink = total > 12 ? clamp(Math.sqrt(12 / total), .55, .85) : 1;
+    const long = clamp(w * .19, 100, 220) * shrink;
     high = ring.clientHeight;
-    rx = (w - long * .9) / 2;
-    tiles.forEach(t => {
-      const img = t.firstChild, ratio = Math.min(1.4, Math.max(.75, img.naturalWidth / img.naturalHeight || 1));
-      const side = long * SIZE[(t.dataset.n - 1) % SIZE.length];
+    rx = Math.max(0, (w - long * .9) / 2);
+    tiles.forEach((t, i) => {
+      const img = t.firstChild;
+      const ratio = clamp(img.naturalWidth / img.naturalHeight || 1, .75, 1.4);
+      const side = long * SIZE[i % SIZE.length];
       t.style.width = Math.round(ratio > 1 ? side : side * ratio) + 'px';
       t.style.height = Math.round(ratio > 1 ? side / ratio : side) + 'px';
     });
     place();
   }
+
+  /* The loop books its next frame first, so an error can never stop the circle */
   function frame(now) {
-    const paused = hovering || still.matches || lb.open || document.body.classList.contains('om-lock') || ring.querySelector(':focus-visible');
-    if (!paused) { angle += Math.min(now - (last || now), 50) * .00018; place(); }   // about 35s per turn
-    last = now;
     raf = onScreen ? requestAnimationFrame(frame) : 0;
+    try {
+      const reading = keyboard && ring.contains(document.activeElement);   // keyboard users only
+      const paused = hovering || reading || still.matches || lb.open || document.body.classList.contains('om-lock');
+      if (!paused) { angle = (angle + clamp(now - (last || now), 0, 50) * .00018) % (TAU * 50); place(); }   // about 35s per turn
+    } catch (e) { console.warn('Gallery frame skipped', e); }
+    last = now;
   }
 
-  function add(n, src) {
+  function refresh() {
+    ring.classList.toggle('empty', !tiles.length);
+    note.textContent = tiles.length ? HINT : 'Photos coming soon.';
+    size();
+  }
+
+  function add(n, src, caption) {
     const tile = document.createElement('button'), img = new Image();
+    const text = caption || `From our kitchen ${n}`;
     tile.type = 'button';
     tile.className = 'gal-tile';
     tile.dataset.n = n;
-    tile.setAttribute('aria-label', 'Open photo: ' + CAPTIONS[n - 1]);
+    tile.setAttribute('aria-label', 'Open photo: ' + text);
+    img.alt = text;
+    img.onload = size;                      // shape the tile to the photo
+    img.onerror = () => {                   // a broken picture leaves the circle quietly
+      const i = tiles.indexOf(tile);
+      if (i > -1) tiles.splice(i, 1);
+      tile.remove();
+      hovering = false;
+      refresh();
+    };
     img.src = src;
-    img.alt = CAPTIONS[n - 1];
-    img.onload = size;                    // shape the tile to the photo
     tile.append(img);
-    tile.onclick = () => { opener = tile; show(tiles.indexOf(tile)); lb.showModal(); document.body.classList.add('om-lock'); document.body.style.overflow = 'hidden'; };
+    tile.onclick = () => {
+      if (lb.open) return;
+      opener = tile; show(tiles.indexOf(tile)); lb.showModal();
+      document.body.classList.add('om-lock'); document.body.style.overflow = 'hidden';
+    };
     tile.onpointerenter = e => { if (e.pointerType === 'mouse') hovering = true; };
     tile.onpointerleave = () => hovering = false;
     const after = tiles.find(t => +t.dataset.n > n);
     tiles.splice(after ? tiles.indexOf(after) : tiles.length, 0, tile);
     ring.insertBefore(tile, after || null);
-    ring.classList.remove('empty');
-    size();
+    refresh();
   }
 
-  /* Missing files are simply never added, so there are no broken icons */
-  function load(n) {
-    const tries = ['png', 'jpg', 'jpeg', 'webp', 'PNG', 'JPG'].map(ext => `assets/gallery_${n}.${ext}`);
-    let i = 0;
-    const probe = new Image();
-    probe.onload = () => { if (!uploaded) add(n, tries[i]); };
-    probe.onerror = () => { if (++i < tries.length) probe.src = tries[i]; };
-    probe.src = tries[0];
+  /* Photos from assets/: gallery_1, gallery_2 ... 1 to 10 are always checked,
+     then it carries on until three numbers in a row are missing */
+  function probe(n) {
+    return new Promise(done => {
+      const tries = ['png', 'jpg', 'jpeg', 'webp', 'PNG', 'JPG'].map(ext => `assets/gallery_${n}.${ext}`);
+      let i = 0;
+      const test = new Image();
+      test.onload = () => done(tries[i]);
+      test.onerror = () => { if (++i < tries.length) test.src = tries[i]; else done(''); };
+      test.src = tries[0];
+    });
   }
+  async function loadAssets() {
+    let missing = 0;
+    for (let n = 1; n <= 10 || missing < 3; n += 5) {
+      const found = await Promise.all([0, 1, 2, 3, 4].map(k => probe(n + k)));
+      if (uploaded) return;                 // admin photos arrived meanwhile
+      found.forEach((src, k) => { if (src) { add(n + k, src); missing = 0; } else missing++; });
+      if (n > 200) break;
+    }
+    if (!tiles.length) refresh();
+  }
+
   /* Fetch the photos only when the visitor is getting close */
   const near = new IntersectionObserver(es => {
     if (!es.some(e => e.isIntersecting)) return;
     near.disconnect();
-    for (let n = 1; n <= 10; n++) load(n);
+    loadAssets();
   }, { rootMargin: '600px' });
   near.observe(ring);
+
+  /* Used by the admin sync: replaces the circle with any number of photos */
   window.ydGallery = list => {
     uploaded = true; near.disconnect();
     tiles.splice(0).forEach(t => t.remove());
-    list.forEach((g, i) => { CAPTIONS[i] = g.caption || `From our kitchen ${i + 1}`; add(i + 1, g.src); });
+    hovering = false;
+    (Array.isArray(list) ? list : []).filter(g => g && g.src).forEach((g, i) => add(i + 1, g.src, g.caption));
+    refresh();
   };
+
   new IntersectionObserver(es => {
-    onScreen = es[0].isIntersecting;
+    onScreen = es[es.length - 1].isIntersecting;
     last = 0;
     if (onScreen && !raf) raf = requestAnimationFrame(frame);
   }).observe(ring);
   new ResizeObserver(size).observe(ring);
+  addEventListener('keydown', e => { if (e.key === 'Tab') keyboard = true; });
+  addEventListener('pointerdown', () => keyboard = false, true);
 
   function show(i) {
+    if (!tiles.length) return;
     open = (i + tiles.length) % tiles.length;
-    const n = +tiles[open].dataset.n;
-    $('lbImg').src = tiles[open].firstChild.src;
-    $('lbImg').alt = $('lbCaption').textContent = CAPTIONS[n - 1];
+    const img = tiles[open].firstChild;
+    $('lbImg').src = img.src;
+    $('lbImg').alt = $('lbCaption').textContent = img.alt;
     $('lbCount').textContent = `${open + 1} / ${tiles.length}`;
   }
   $('lbPrev').onclick = () => show(open - 1);
@@ -443,7 +504,8 @@ body{overflow-x:clip}
     if (e.key === 'ArrowLeft') { e.preventDefault(); show(open - 1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); show(open + 1); }
   });
-  lb.addEventListener('close', () => {      // also runs for Escape
+  lb.addEventListener('close', () => {
+    hovering = false;      // also runs for Escape
     document.body.classList.remove('om-lock');
     document.body.style.overflow = '';
     hovering = false;
@@ -451,6 +513,7 @@ body{overflow-x:clip}
   });
   })();
   </script>
+  <!-- ===== GALLERY ORBIT SCRIPT: END ===== -->
 </section>
 
 <script>
@@ -1250,6 +1313,15 @@ const SHOP_CONTACT = {
 }
 </style>
 
+<style>
+.om-ctl{display:flex;align-items:center;gap:4px;flex:none;align-self:center}
+.om-ctl button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(35,26,22,.2);background:#fff;color:#231916;font-size:1.05rem;line-height:1;cursor:pointer}
+.om-ctl button:hover{background:#231916;color:#fff}
+.om-ctl .om-n{min-width:24px;text-align:center;font-weight:700}
+.om-line>div:first-child{min-width:0}
+.om-line small,.om-line b{display:block}
+</style>
+
 <div class="om" id="om">
   <div class="om-box" role="dialog" aria-modal="true" aria-labelledby="omTitle" tabindex="-1">
     <div class="om-top"><h2 id="omTitle">Your order</h2><button type="button" id="omClose" aria-label="Close">×</button></div>
@@ -1297,6 +1369,7 @@ const SHOP_CONTACT = {
   </div>
 </div>
 
+<!-- ===== ORDER / CART SCRIPT: START ===== -->
 <script>
 const WHATSAPP_NUMBER = '8801XXXXXXXXX';
 
@@ -1315,7 +1388,11 @@ const $ = id => document.getElementById(id);
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 const money = n => CURRENCY + (Number.isInteger(+n) ? (+n).toLocaleString("en-GB") : (+n).toFixed(2));
 const root = $('om'), box = root.firstElementChild;
-let cat = CATS[0], qty = 1, items = [], custom = null, file = null, fileUrl = '', opener = null;
+/* The one and only list of what is being ordered: { id, name, unitPrice, qty, isOffer, flavour, size, note } */
+const orderItems = [];
+const MAX_QTY = 99;
+let pendingId = '';   // line just added by a menu "Order Now", still waiting for flavour and size
+let cat = CATS[0], qty = 1, custom = null, file = null, fileUrl = '', opener = null;
 
 const fill = (select, labels) => select.replaceChildren(...labels.map((l, i) => new Option(l, i)));
 const unit = () => Math.round(cat.items[$('omProduct').value].price * opts(cat).sizes[$('omSize').value][1] * 100) / 100;
@@ -1337,10 +1414,10 @@ window.ydOrderRefresh = () => {
   CATS = list; catButtons(); setCat(CATS[0]);
 };
 window.ydOrderOffer = o => {
-  const item = { name: o.name, flavour: 'Special offer', size: o.badge || 'Offer', note: '', price: +o.offerPrice || 0, qty: 1 };
-  const same = items.find(i => ['name','flavour','size','note','price'].every(k => i[k] === item[k]));
-  if (same) same.qty += 1; else items.push(item);
-  summary(); openOrderModal();
+  if (root.classList.contains('open')) return;              // a double click counts once
+  pendingId = '';
+  addToOrder({ name: o.name, unitPrice: +o.offerPrice || 0, isOffer: true, offerId: o.id || '', flavour: 'Special offer', size: o.badge || 'Offer', note: '' });
+  openOrderModal();
 };
 
 function setTab(tab) {
@@ -1350,29 +1427,81 @@ function setTab(tab) {
 }
 document.querySelectorAll('.om [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
-function line(title, detail, price, remove) {
-  const row = make('div', '', 'om-line'), text = make('div'), btn = make('button', '×');
-  text.append(title, make('small', detail), make('b', price));
-  btn.type = 'button'; btn.setAttribute('aria-label', 'Remove'); btn.onclick = remove;
-  row.append(text, btn);
+const idOf = i => JSON.stringify([i.isOffer, i.offerId || '', i.name, i.flavour, i.size, i.note, i.unitPrice]);
+const lineTotal = i => Math.round(i.unitPrice * 100) * i.qty / 100;      // whole pence, no rounding drift
+
+/* Same item again = higher quantity, never a second row */
+function addToOrder(entry, count = 1) {
+  const id = idOf(entry);
+  let item = orderItems.find(i => i.id === id);
+  if (item) item.qty = Math.min(MAX_QTY, item.qty + count);
+  else orderItems.push(item = { id, ...entry, qty: Math.min(MAX_QTY, count) });
+  summary();
+  return item;
+}
+function setQty(id, next) {
+  const n = orderItems.findIndex(i => i.id === id);
+  if (n < 0) return;
+  if (next <= 0) orderItems.splice(n, 1);
+  else orderItems[n].qty = Math.min(MAX_QTY, next);
+  if (id === pendingId) pendingId = '';
+  summary();
+}
+/* The only place any total is worked out */
+function recalculateOrderTotal() {
+  const sum = orderItems.reduce((pence, i) => pence + Math.round(lineTotal(i) * 100), 0) / 100;
+  $('omTotal').textContent = money(sum) + (custom ? ' + custom' : '');
+  return sum;
+}
+
+function control(text, label, key, action) {
+  const b = make('button', text);
+  b.type = 'button'; b.setAttribute('aria-label', label); b.dataset.key = key; b.onclick = action;
+  return b;
+}
+function itemRow(i) {
+  const row = make('div', '', 'om-line'), text = make('div'), side = make('div', '', 'om-ctl');
+  text.append(i.name, make('small', [i.flavour, i.size, i.note].filter(Boolean).join(' · ')), make('small', `${money(i.unitPrice)} each`), make('b', money(lineTotal(i))));
+  side.append(
+    control('−', `One fewer ${i.name}`, `less${i.id}`, () => setQty(i.id, i.qty - 1)),
+    make('span', i.qty, 'om-n'),
+    control('+', `One more ${i.name}`, `more${i.id}`, () => setQty(i.id, i.qty + 1)),
+    control('×', `Remove ${i.name}`, `del${i.id}`, () => setQty(i.id, 0)));
+  row.append(text, side);
   return row;
 }
-const total = () => items.reduce((s, i) => s + i.price * i.qty, 0);
 function summary() {
-  const rows = items.map((i, n) => line(`${i.qty} × ${i.name}`, [i.flavour, i.size, i.note].filter(Boolean).join(' · '), money(i.price * i.qty), () => { items.splice(n, 1); summary(); }));
+  const focused = $('omList').contains(document.activeElement) ? document.activeElement.dataset.key : '';
+  const rows = orderItems.map(itemRow);
   if (custom) {
-    const row = line(make('span', 'Custom request', 'om-badge'), `${custom.date}: ${custom.note}${file ? ' (image selected)' : ''}`, 'Price to be confirmed', () => { custom = null; clearImage(); });
+    const row = make('div', '', 'om-line'), text = make('div');
+    text.append(make('span', 'Custom request', 'om-badge'), make('small', `${custom.date}: ${custom.note}${file ? ' (image selected)' : ''}`), make('b', 'Price to be confirmed'));
+    const side = make('div', '', 'om-ctl');
+    side.append(control('×', 'Remove custom request', 'delcustom', () => { custom = null; clearImage(); }));
+    row.append(text, side);
     rows.push(row);
   }
   $('omList').replaceChildren(...(rows.length ? rows : [make('p', 'Nothing added yet.')]));
-  $('omTotal').textContent = money(total()) + (custom ? ' + custom' : '');
+  if (focused) ([...$('omList').querySelectorAll('button')].find(b => b.dataset.key === focused) || box).focus();
+  if (!orderItems.some(i => i.id === pendingId)) pendingId = '';
+  $('omAdd').textContent = pendingId ? 'Update This Item' : 'Add to Order';
+  recalculateOrderTotal();
 }
+const chosen = () => ({ name: cat.items[$('omProduct').value].name, unitPrice: unit(), isOffer: false,
+  flavour: $('omFlavour').selectedOptions[0].text, size: $('omSize').selectedOptions[0].text, note: $('omNote').value.trim() });
 
 window.openOrderModal = ({ tab = 'standard', category = '', item = null } = {}) => {
+  if (root.classList.contains('open')) return;              // never runs twice for one click
+  pendingId = '';
   opener = document.activeElement;
   setCat(CATS.find(c => c.name === category) || cat);
   const i = cat.items.indexOf(item);
-  if (i > -1) { $('omProduct').value = i; qty = 1; showPrice(); }
+  if (i > -1) {
+    $('omProduct').value = i; qty = 1; $('omNote').value = ''; showPrice();
+    const added = addToOrder(chosen());
+    if (added.qty === 1) pendingId = added.id;              // lets the customer still pick flavour and size
+  }
+  summary();
   setTab(tab);
   const d = new Date();
   $('omDate').min = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -1389,7 +1518,7 @@ function close() {
   opener?.focus({ preventScroll: true });
 }
 $('omClose').onclick = close;
-root.addEventListener('click', e => { if (e.target === root) close(); });
+root.addEventListener('click', e => { if (e.target === root && e.detail < 2) close(); });
 addEventListener('keydown', e => {
   if (!root.classList.contains('open')) return;
   if (e.key === 'Escape') close();
@@ -1401,14 +1530,17 @@ addEventListener('keydown', e => {
   }
 });
 
-$('omProduct').onchange = $('omSize').onchange = showPrice;
+$('omProduct').onchange = () => { pendingId = ''; summary(); showPrice(); };
+$('omSize').onchange = showPrice;
 $('omMinus').onclick = () => { qty = Math.max(1, qty - 1); showPrice(); };
 $('omPlus').onclick = () => { qty = Math.min(99, qty + 1); showPrice(); };
 $('omAdd').onclick = () => {
-  const item = { name: cat.items[$('omProduct').value].name, flavour: $('omFlavour').selectedOptions[0].text, size: $('omSize').selectedOptions[0].text, note: $('omNote').value.trim(), price: unit(), qty };
-  const same = items.find(i => ['name','flavour','size','note','price'].every(k => i[k] === item[k]));
-  if (same) same.qty += qty; else items.push(item);
-  qty = 1; $('omNote').value = ''; $('omErr').textContent = ''; showPrice(); summary();
+  const entry = chosen();
+  const n = orderItems.findIndex(i => i.id === pendingId);
+  if (n > -1) orderItems.splice(n, 1);                      // swap the default line for the chosen one
+  pendingId = '';
+  addToOrder(entry, qty);
+  qty = 1; $('omNote').value = ''; $('omErr').textContent = ''; showPrice();
 };
 
 function clearImage() {
@@ -1438,17 +1570,17 @@ $('omSend').onclick = () => {
   ];
   checks.forEach(([input, ok]) => input.setAttribute('aria-invalid', !ok));
   const bad = checks.find(c => !c[1]);
-  const error = !items.length && !custom ? 'Add an item or a custom request first.' : bad ? bad[2] : WHATSAPP_NUMBER.includes('X') ? 'WhatsApp ordering is not set up yet.' : '';
+  const error = !orderItems.length && !custom ? 'Add an item or a custom request first.' : bad ? bad[2] : WHATSAPP_NUMBER.includes('X') ? 'WhatsApp ordering is not set up yet.' : '';
   $('omErr').textContent = error;
   if (error) { bad?.[0].focus(); return; }
 
   const msg = ['*New order: Yummy Delicious*', '', `Name: ${name}`, `Phone: ${phone}`, `Address: ${address}`];
-  if (items.length) msg.push('', '*Items*', ...items.map(i => `• ${i.qty} × ${i.name} (${i.flavour}, ${i.size}) = ${money(i.price * i.qty)}${i.note ? `\n  Note: ${i.note}` : ''}`));
+  if (orderItems.length) msg.push('', '*Items*', ...orderItems.map(i => `• ${i.qty} × ${i.name} (${i.flavour}, ${i.size}) @ ${money(i.unitPrice)} = ${money(lineTotal(i))}${i.note ? `\n  Note: ${i.note}` : ''}`));
   if (custom) {
     msg.push('', '*Custom request*', `Date: ${custom.date}`, `Notes: ${custom.note}`);
     if (file) msg.push('I have a reference image. I will attach it in this chat.');
   }
-  msg.push('', `*Total: ${money(total())}*${custom ? ' (custom price to be confirmed)' : ''}`);
+  msg.push('', `*Total: ${money(recalculateOrderTotal())}*${custom ? ' (custom price to be confirmed)' : ''}`);
   window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg.join('\n'))}`, '_blank', 'noopener');
 };
 
@@ -1471,21 +1603,39 @@ summary();
 fromHash();
 })();
 </script>
+<!-- ===== ORDER / CART SCRIPT: END ===== -->
 <!-- ===== END ORDER MODAL ===== -->
 
 <!-- ===== Yummy Delicious: admin sync (same block in index.html and stories.html, just before </body>) ===== -->
 <style>
-.yd-offer{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:center;max-width:760px;margin:0 auto 40px;padding:20px;background:#FDF3E7;border:2px solid #EFC7B6;border-radius:28px;text-align:left;color:#231916;box-shadow:0 24px 44px -28px rgba(35,25,22,.45)}
-.yd-offer img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px}
-.yd-offer h3{font:700 1.8rem/1.2 'Playfair Display',Georgia,serif;margin:10px 0 6px;overflow-wrap:anywhere}
+.yd-offers{margin:56px auto 8px;opacity:0;transform:translateY(22px);pointer-events:none;visibility:hidden;transition:opacity .8s ease,transform .8s ease}
+.yd-offers.show{opacity:1;transform:translateY(0);pointer-events:auto;visibility:visible}
+@media (prefers-reduced-motion:reduce){.yd-offers{transition:none}}
+.yd-offers>h3{text-align:center;font:700 clamp(1.8rem,4vw,2.4rem)/1.2 'Playfair Display',Georgia,serif;color:#231916;margin-bottom:22px}
+.yd-offers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:24px;max-width:660px;margin-inline:auto}
+.yd-offer{display:flex;flex-direction:column;min-width:0;padding:16px;background:#FDF3E7;border:2px solid #EFC7B6;border-radius:28px;text-align:center;color:#231916;box-shadow:0 24px 44px -28px rgba(35,25,22,.45)}
+.yd-offer>img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px;margin-bottom:14px}
+.yd-info{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.yd-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.yd-offer h3{font:700 1.5rem/1.25 'Playfair Display',Georgia,serif;margin:8px 0 6px;overflow-wrap:anywhere}
 .yd-offer s{color:#6B5A53;margin-right:12px}
-.yd-offer strong{font-size:1.8rem;color:#B8533E}
-.yd-offer p{margin-bottom:8px}
-.yd-badge{display:inline-block;padding:3px 12px;border-radius:999px;background:#B8533E;color:#fff;font-size:.78rem;font-weight:700}
-@media (max-width:620px){.yd-offer{grid-template-columns:1fr;text-align:center}}
-.yd-offer .btn{margin-top:6px;padding:12px 28px;border:0;border-radius:999px;background:#231916;color:#fff;font-weight:700;cursor:pointer}
+.yd-offer strong{font-size:1.6rem;color:#B8533E}
+.yd-offer p{margin-bottom:8px;overflow-wrap:anywhere}
+.yd-offer .btn{margin-top:auto;padding:12px 28px;border:0;border-radius:999px;background:#231916;color:#fff;font-weight:700;cursor:pointer}
 .yd-offer .btn:hover{background:#B8533E}
+.yd-badge{display:inline-block;padding:3px 12px;border-radius:999px;background:#B8533E;color:#fff;font-size:.78rem;font-weight:700}
 .post .yd-body p{white-space:pre-line}
+/* laptop: photo beside the details, two offers on each line */
+@media (min-width:900px){
+  .yd-offers-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1140px}
+  .yd-offer{flex-direction:row;align-items:center;gap:22px;text-align:left;padding:18px}
+  .yd-offer:only-child{grid-column:1/-1;justify-self:center;width:min(100%,600px)}
+  .yd-offer>img{flex:none;width:42%;max-width:200px;aspect-ratio:1;margin:0}
+  .yd-info{align-items:flex-start}
+  .yd-tags{justify-content:flex-start}
+  .yd-offer .btn{margin-top:4px;padding:10px 20px;background:#B8533E}
+  .yd-offer .btn:hover{background:#231916}
+}
 </style>
 <script>
 (async () => {
@@ -1513,6 +1663,24 @@ fromHash();
 
   const ok = v => typeof v === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(v);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
+  /* discount worked out from the two prices; a typed badge is added unless it is itself a percentage */
+  function offerLabels(o) {
+    const off = +o.originalPrice > +o.offerPrice ? Math.max(1, Math.round((1 - o.offerPrice / o.originalPrice) * 100)) : 0;
+    const text = String(o.badge || '').trim();
+    return [off ? off + '% OFF' : '', off && text.includes('%') ? '' : text].filter(Boolean);
+  }
+  /* hidden until the visitor reaches it, or has already scrolled past */
+  function reveal(node) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) { node.classList.add('show'); return; }
+    let seen = null;
+    const done = () => { node.classList.add('show'); seen?.disconnect(); removeEventListener('scroll', check); removeEventListener('resize', check); };
+    const check = () => { if (node.getBoundingClientRect().top < innerHeight * .85) done(); };
+    seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) done(); }, { rootMargin: '0px 0px -15% 0px' });
+    seen.observe(node);
+    addEventListener('scroll', check, { passive: true });
+    addEventListener('resize', check);
+    check();
+  }
   const money = n => '£' + (Number.isInteger(+n) ? (+n).toLocaleString('en-GB') : (+n).toFixed(2));
 
   /* ----- home page. An empty section keeps the content already on the page ----- */
@@ -1529,18 +1697,28 @@ fromHash();
   const photos = (data.gallery || []).filter(g => ok(g.image)).map(g => ({ src: g.image, caption: g.caption }));
   if (photos.length) window.ydGallery?.(photos);
 
-  const o = data.offer, grid = document.getElementById('catGrid');
-  if (o && o.enabled && o.name && grid) {
-    const order = el('button', { type: 'button', className: 'btn', textContent: 'Order Offer' });
-    order.onclick = () => window.ydOrderOffer?.(o);
-    grid.parentElement.insertBefore(el('article', { className: 'yd-offer' },
-      ok(o.image) && el('img', { src: o.image, alt: o.name }),
-      el('div', {},
-        o.badge && el('span', { className: 'yd-badge', textContent: o.badge }),
-        el('h3', { textContent: o.name }),
-        el('p', {}, +o.originalPrice > +o.offerPrice && el('s', { textContent: money(o.originalPrice) }), el('strong', { textContent: money(o.offerPrice) })),
-        o.note && el('p', { textContent: o.note }),
-        order)), grid);
+  /* ----- every switched-on offer, after the menu cards ----- */
+  const offers = (Array.isArray(data.offers) ? data.offers : data.offer ? [data.offer] : []).filter(o => o && o.enabled && o.name);
+  const grid = document.getElementById('catGrid');
+  if (offers.length && grid) {
+    const cards = offers.map(o => {
+      const picture = o.imageBase64 || o.image;
+      const order = el('button', { type: 'button', className: 'btn', textContent: 'Order Offer' });
+      order.onclick = () => window.ydOrderOffer?.(o);
+      return el('article', { className: 'yd-offer' },
+        ok(picture) && el('img', { src: picture, alt: o.name }),
+        el('div', { className: 'yd-info' },
+          el('div', { className: 'yd-tags' }, ...offerLabels(o).map(t => el('span', { className: 'yd-badge', textContent: t }))),
+          el('h3', { textContent: o.name }),
+          el('p', {}, +o.originalPrice > +o.offerPrice && el('s', { textContent: money(o.originalPrice) }), el('strong', { textContent: money(o.offerPrice) })),
+          o.note && el('p', { textContent: o.note }),
+          order));
+    });
+    const block = el('div', { className: 'yd-offers' },
+      el('h3', { textContent: offers.length > 1 ? 'Special Offers' : 'Special Offer' }),
+      el('div', { className: 'yd-offers-grid' }, ...cards));
+    grid.parentElement.append(block);
+    reveal(block);
   }
 
   /* ----- stories page: your posts go above the ones already there ----- */
